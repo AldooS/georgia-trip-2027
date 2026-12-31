@@ -3,42 +3,47 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Γεωργία 2027 · Τιφλίδα και Γκουνταούρι</title>
+<title>Γεωργία 2027</title>
 <meta name="description" content="Πρόγραμμα ταξιδιού 1–7 Φεβρουαρίου 2027: Τιφλίδα, Γκουνταούρι, snowboard">
-<meta name="theme-color" content="#12263f">
+<meta name="theme-color" content="#0e2233">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Γεωργία 2027">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="style.css">
+<link rel="preload" href="fonts/commissioner-greek-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <header class="top">
-  <div class="brand"><span class="logo">⛰</span><div><b>Γεωργία 2027</b><small>1–7 Φεβρουαρίου · Τιφλίδα · Γκουνταούρι</small></div></div>
-  <div id="count" class="count"></div>
+  <div class="top-l"><b>Γεωργία 2027</b><span id="count"></span></div>
 </header>
+
 <main id="view" tabindex="-1"></main>
+
+<button class="sos-fab" id="sosBtn" aria-label="Έκτακτη ανάγκη, 112">
+  <span class="sos-dot"></span>SOS 112
+</button>
+
+<nav class="nav" id="nav" aria-label="Κύριο μενού">
+  <a href="#/days" data-r="days"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>Πρόγραμμα</span></a>
+  <a href="#/map" data-r="map"><svg viewBox="0 0 24 24"><path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6 9 4Zm0 0v14m6-12v14"/></svg><span>Χάρτης</span></a>
+  <a href="#/extras" data-r="extras"><svg viewBox="0 0 24 24"><path d="m12 3 2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7L12 3Z"/></svg><span>Έξτρα</span><em id="exBadge" hidden></em></a>
+  <a href="#/cost" data-r="cost"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M15 8.5a3.6 3.6 0 1 0 0 7M7.5 11h6M7.5 13.5h6"/></svg><span>Κόστος</span></a>
+  <a href="#/guide" data-r="guide"><svg viewBox="0 0 24 24"><path d="M5 4.5h10.5L19 8v11.5H5z"/><path d="M8.5 11h7M8.5 14.5h7M8.5 7.5h4"/></svg><span>Οδηγός</span></a>
+</nav>
 
 <div id="sheet" class="sheet" hidden>
   <div class="sheet-bg" data-close></div>
   <div class="sheet-card" role="dialog" aria-modal="true">
-    <button class="sheet-x" data-close aria-label="Κλείσιμο">✕</button>
+    <div class="grab" aria-hidden="true"></div>
+    <div class="sheet-bar"><button class="ic" id="sheetBack" hidden aria-label="Πίσω"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><span></span><button class="ic" data-close aria-label="Κλείσιμο"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
     <div id="sheet-body"></div>
   </div>
 </div>
-
-<footer class="dock">
-  <a class="sos" href="tel:112"><span class="sos-i">🆘</span><span><b>Έκτακτη ανάγκη: 112</b><small>Ασθενοφόρο · αστυνομία · πυροσβεστική · πάτα για κλήση</small></span><span class="sos-go">📞</span></a>
-  <nav class="nav" id="nav">
-    <a href="#/days" data-r="days"><i>🗓</i>Πρόγραμμα</a>
-    <a href="#/map" data-r="map"><i>🗺</i>Χάρτης</a>
-    <a href="#/extras" data-r="extras"><i>🔥</i>Έξτρα</a>
-    <a href="#/cost" data-r="cost"><i>💶</i>Κόστος</a>
-    <a href="#/guide" data-r="guide"><i>📞</i>Οδηγός</a>
-  </nav>
-</footer>
-<script src="app.js"></script>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="app.js?v=2"></script>
 </body>
 </html>

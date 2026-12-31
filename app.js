@@ -1,66 +1,87 @@
 'use strict';
-/* ====== ΡΥΘΜΙΣΕΙΣ ====== */
 const RATE = 2.8; // GEL ανά €
 const $ = (s, r = document) => r.querySelector(s);
 const enc = encodeURIComponent;
 const eur = g => Math.round(g / RATE);
-const money = g => g === 0 ? 'Δωρεάν' : `${Math.round(g)} GEL · ~${eur(g)} €`;
+const money = g => g ? `${Math.round(g)} GEL <i>~${eur(g)} €</i>` : 'Δωρεάν';
 const mapOpen = q => `https://www.google.com/maps/search/?api=1&query=${enc(q)}`;
 const mapDir = q => `https://www.google.com/maps/dir/?api=1&destination=${enc(q)}&travelmode=driving`;
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/* ====== ΜΕΡΗ ====== */
+/* ---------- ΣΗΜΕΙΑ ---------- */
 const SPOTS = {
-  kut: { n: 'Αεροδρόμιο Κουταΐσι (KUT)', r: 'KUT', q: 'Kutaisi International Airport', ph: '✈️',
-    t: 'Προσγείωση Τρίτη 02:20 (ώρα Γεωργίας, +2 ώρες από Ελλάδα). Επιστροφή: πτήση Κυριακή 06:55, φτάστε 03:30.' },
-  bus: { n: 'Στάση λεωφορείου Τιφλίδας (Station Square)', r: 'TBS', q: 'Station Square Tbilisi', ph: '🚌',
-    t: 'Georgian Bus: 30 GEL, περίπου 4 ώρες. Στο δρομολόγιο Δεκεμβρίου η επιστροφή ήταν 23:00 από την πλευρά Tsotne Dadiani. Ελέγξτε τον Φεβρουάριο.',
-    phone: '+995322806060', site: 'https://georgianbus.com/en/schedule', g: 30 },
-  locker: { n: 'Locker Smartcase, Liberty Square 4', r: 'TBS', q: 'Smartcase luggage storage Liberty Square Tbilisi', ph: '🧳',
-    t: '20 GEL για 8 ώρες, ανοιχτό 24/7. Θήκη 49 × 28 × 70 cm: μετρήστε τις βαλίτσες των 20 κιλών πριν φύγετε.',
-    phone: '+995599473232', site: 'https://smartcase.ge/', g: 20 },
-  old: { n: 'Παλιά Τιφλίδα', r: 'TBS', q: 'Old Tbilisi Abanotubani', img: 'cliff',
-    t: 'Σπίτια με ξύλινα μπαλκόνια πάνω στον βράχο, στενά σοκάκια, πρωινό φως. Ιδανικό για φωτογραφίες.' },
+  kut: { n: 'Αεροδρόμιο Κουταΐσι', r: 'KUT', q: 'Kutaisi International Airport', ic: 'plane',
+    t: 'Μικρό αεροδρόμιο, 3,5–4 ώρες από την Τιφλίδα. Το λεωφορείο περιμένει έξω από την έξοδο αφίξεων.',
+    tips: ['Η ώρα της Γεωργίας είναι 2 ώρες μπροστά από την Ελλάδα.', 'ATM και ανταλλακτήριο στην αίθουσα αφίξεων: πάρτε λίγα GEL για τα πρώτα έξοδα.', 'Για την πτήση της Κυριακής 06:55 φτάστε από τις 03:30.'] },
+  bus: { n: 'Λεωφορείο Georgian Bus', r: 'TBS', q: 'Station Square Tbilisi', ic: 'bus', g: 30,
+    t: 'Αεροδρόμιο Κουταΐσι ↔ Station Square Τιφλίδας. Περίπου 4 ώρες, με μία βαλίτσα και ένα backpack μέσα στην τιμή.',
+    tips: ['Κλείστε online και για τις δύο διαδρομές μόλις ανέβουν τα δρομολόγια Φεβρουαρίου.', 'Το 23:00 της επιστροφής υπήρχε τον Δεκέμβριο: επιβεβαιώστε ότι ισχύει και τον Φεβρουάριο.', 'Η στάση στην Τιφλίδα είναι στην πλευρά της οδού Tsotne Dadiani.', 'Εφεδρεία: Omnibus Express από Ortachala, 23:40 και 00:30.'],
+    phone: '+995322806060', site: 'https://georgianbus.com/en/schedule' },
+  locker: { n: 'Locker Smartcase', r: 'TBS', q: 'Smartcase luggage storage Liberty Square Tbilisi', ic: 'bag', g: 20,
+    t: 'Liberty Square 4, στο κέντρο. Ανοιχτό 24 ώρες, 20 GEL για 8 ώρες.',
+    tips: ['Η θήκη είναι 49 × 28 × 70 cm: μετρήστε τις βαλίτσες των 20 κιλών πριν φύγετε.', 'Αν δεν χωράνε, το Bounce έχει σημεία στο κέντρο από 3,50 € τη μέρα (ελέγξτε ώρες).'],
+    phone: '+995599473232', site: 'https://smartcase.ge/' },
+  old: { n: 'Παλιά Τιφλίδα', r: 'TBS', q: 'Abanotubani Tbilisi', img: 'cliff',
+    t: 'Ξύλινα μπαλκόνια πάνω στον βράχο, οι τρούλοι των λουτρών, στενά σοκάκια που ανεβαίνουν στο φρούριο Ναρικάλα.',
+    tips: ['Το πρωί είναι άδεια και έχει το καλύτερο φως για φωτογραφίες.', 'Αποφύγετε τα εστιατόρια της οδού Shardeni: ακριβά και τουριστικά.', 'Το τελεφερίκ στη Ναρικάλα ξεκινάει από το πάρκο Rike, δίπλα στη Γέφυρα της Ειρήνης.'] },
   peace: { n: 'Γέφυρα της Ειρήνης', r: 'TBS', q: 'Bridge of Peace Tbilisi', img: 'bridge',
-    t: 'Γυάλινη πεζογέφυρα πάνω από τον Κούρα. Φωτογραφία με την Παλιά Πόλη πίσω, και το βράδυ με φώτα.' },
-  car: { n: 'Παραλαβή αυτοκινήτου 4x4 (Geolander)', r: 'TBS', q: 'Geolander car rental Tbilisi', ph: '🚙',
-    t: 'Από 20–29 € τη μέρα, με χειμερινά λάστιχα. Ζητήστε γραπτά: χώρο για 4 βαλίτσες, αλυσίδες, άδεια για Γκουνταούρι και Τσάλκα, παράδοση Σάββατο βράδυ.',
+    t: 'Γυάλινη πεζογέφυρα πάνω από τον Κούρα, ανάμεσα στην Παλιά Πόλη και το πάρκο Rike.',
+    tips: ['Το βράδυ ανάβουν χιλιάδες LED: αξίζει και δεύτερη φορά το Σάββατο.', 'Για φωτογραφία με τη γέφυρα και την Παλιά Πόλη, σταθείτε στην όχθη του πάρκου Rike.'] },
+  car: { n: 'Αυτοκίνητο 4x4 (Geolander)', r: 'TBS', q: 'Geolander car rental Tbilisi', ic: 'car',
+    t: 'Subaru Forester ή Mitsubishi Outlander 4x4 από 20–29 € τη μέρα, χειμερινά λάστιχα μέσα στην τιμή.',
+    tips: ['Ζητήστε γραπτά: χώρο για 4 βαλίτσες των 20 κιλών, αλυσίδες, άδεια για Γκουνταούρι και Τσάλκα.', 'Κανονίστε παράδοση Σάββατο βράδυ, όσο πιο αργά γίνεται.', 'Φωτογραφίστε το αυτοκίνητο γύρω-γύρω πριν φύγετε.', 'Μηδέν αλκοόλ για όποιον οδηγεί.'],
     site: 'https://geo-lander.com/' },
-  sameba: { n: 'Καθεδρικός Αγίας Τριάδας (Sameba)', r: 'TBS', q: 'Holy Trinity Cathedral of Tbilisi Sameba', img: 'sameba',
-    t: 'Ο μεγαλύτερος ναός της Γεωργίας, σε λόφο πάνω από την πόλη. Μακρύ παντελόνι και κάλυμμα κεφαλής για τις κυρίες.' },
+  sameba: { n: 'Καθεδρικός Αγίας Τριάδας', r: 'TBS', q: 'Holy Trinity Cathedral of Tbilisi Sameba', img: 'sameba',
+    t: 'Ο μεγαλύτερος ναός της Γεωργίας, σε λόφο πάνω από την πόλη. Τον λένε Sameba.',
+    tips: ['Μακρύ παντελόνι για όλους. Οι γυναίκες καλύπτουν το κεφάλι (υπάρχουν μαντίλια στην είσοδο).', 'Πάρκινγκ ακριβώς έξω από τον περίβολο.'] },
   chron: { n: 'Chronicle of Georgia', r: 'TBS', q: 'Chronicle of Georgia monument Tbilisi', img: 'chron',
-    t: 'Τεράστιοι πύργοι με ανάγλυφα της γεωργιανής ιστορίας, με θέα στη λίμνη. Χρειάζεται αυτοκίνητο.' },
-  sulfur: { n: 'Θειούχα λουτρά (Chreli Abano)', r: 'TBS', q: 'Chreli Abano Tbilisi', img: 'bath',
-    t: 'Ιδιωτικό δωμάτιο 130–200 GEL την ώρα, χωράει όλη την παρέα. Καλό πριν από το λεωφορείο της επιστροφής.',
+    t: 'Τεράστιοι πέτρινοι πύργοι με ανάγλυφα από τη γεωργιανή ιστορία, με θέα στη Θάλασσα της Τιφλίδας.',
+    tips: ['Είναι 20 λεπτά έξω από το κέντρο: μόνο με αυτοκίνητο.', 'Δωρεάν και πάντα ανοιχτό.', 'Φυσάει πολύ, έχετε ζεστά ρούχα πρόχειρα.'] },
+  sulfur: { n: 'Θειούχα λουτρά Chreli Abano', r: 'TBS', q: 'Chreli Abano Tbilisi', img: 'bath',
+    t: 'Ιδιωτικό δωμάτιο με ζεστό θειούχο νερό για όλη την παρέα, 130–200 GEL την ώρα.',
+    tips: ['Κλείστε από πριν με τηλέφωνο, ειδικά για Σάββατο βράδυ.', 'Μαγιό και σαγιονάρες μαζί σας. Πετσέτες δίνουν.', 'Το νερό μυρίζει θειάφι: είναι φυσιολογικό.'],
     phone: '+995322930093' },
   jvari: { n: 'Μονή Τζβάρι', r: 'MTS', q: 'Jvari Monastery Mtskheta', img: 'jvari',
-    t: 'Εκκλησία του 6ου αιώνα πάνω σε λόφο, με θέα στη συμβολή δύο ποταμών. Μισή ώρα αρκεί.' },
+    t: 'Εκκλησία του 6ου αιώνα πάνω σε λόφο, με θέα στη συμβολή δύο ποταμών και στη Μτσχέτα.',
+    tips: ['Μισή ώρα αρκεί.', 'Ο δρόμος ανεβαίνει ως την πόρτα, με πάρκινγκ.', 'Ίδιοι κανόνες ντυσίματος με τη Sameba.'] },
   sveti: { n: 'Καθεδρικός Svetitskhoveli', r: 'MTS', q: 'Svetitskhoveli Cathedral Mtskheta', img: 'sveti',
-    t: 'Μνημείο UNESCO στη Μτσχέτα, σε περπατήσιμη απόσταση από δρόμους με καφέ και φαγητό.' },
+    t: 'Μνημείο UNESCO στην παλιά πρωτεύουσα Μτσχέτα, με πεζόδρομο από καφέ και ταβέρνες γύρω.',
+    tips: ['Φάτε εδώ πριν τον δρόμο για το βουνό: khinkali και khachapuri.', 'Από εδώ ως το Γκουνταούρι είναι περίπου 2 ώρες.'] },
   ananuri: { n: 'Φρούριο Ανανούρι', r: 'ANA', q: 'Ananuri Fortress', img: 'ananuri',
-    t: 'Φρούριο δίπλα στη λίμνη, στον δρόμο προς το βουνό. Δωρεάν στάση 20–30 λεπτών.' },
-  gud: { n: 'Χιονοδρομικό Γκουνταούρι', r: 'GUD', q: 'Gudauri Ski Resort', img: 'gud_pano',
-    t: 'Κάρτα ημέρας 120 GEL, τριήμερη 305 GEL (τιμές 2026/27). Ρωτήστε στο ταμείο για ώρες λιφτ.',
-    phone: '', site: 'https://gudauri.com/', g: 305, gNote: 'τριήμερη' },
-  rent: { n: 'Ενοικίαση εξοπλισμού Sundance', r: 'GUD', q: 'Sundance Ski Rental Gudauri', img: 'piste', imgNote: 'Ενδεικτική φωτογραφία πίστας',
-    t: 'Snowboard και μπότες 70 GEL τη μέρα. Κράνος, μάσκα, μπουφάν, παντελόνι, γάντια 10 GEL το καθένα. Εσείς έχετε δικό σας κράνος και γάντια.',
+    t: 'Φρούριο με δύο εκκλησίες πάνω από τη λίμνη Zhinvali, ακριβώς στον δρόμο για το Γκουνταούρι.',
+    tips: ['Δωρεάν στάση 20–30 λεπτών.', 'Αξίζει μόνο με φως: αν περάσει η ώρα, κρατήστε το για το Σάββατο (Plan B).'] },
+  gud: { n: 'Χιονοδρομικό Γκουνταούρι', r: 'GUD', q: 'Gudauri Ski Resort', img: 'gud_pano', g: 305,
+    t: 'Στα 2.200–3.300 μέτρα, με πλατιές πίστες και πολύ off-piste. Τριήμερη κάρτα 305 GEL (2026/27).',
+    tips: ['Η τριήμερη βγαίνει φθηνότερη από 3 ημερήσιες (3 × 120 = 360 GEL).', 'Το πρωί η ορατότητα είναι συνήθως καλύτερη, το απόγευμα σηκώνει αέρα.', 'Δυνατός ήλιος στο υψόμετρο: αντηλιακό και μάσκα και με συννεφιά.', 'Αν κλείσουν τα πάνω λιφτ από αέρα, οι χαμηλές πίστες μένουν συνήθως ανοιχτές.'],
+    site: 'https://gudauri.com/' },
+  rent: { n: 'Εξοπλισμός Sundance', r: 'GUD', q: 'Sundance Ski Rental Gudauri', img: 'piste', imgNote: 'Ενδεικτική φωτογραφία',
+    t: 'Redco Loft 2, New Gudauri. Snowboard και μπότες 70 GEL τη μέρα. Μπουφάν, παντελόνι, μάσκα 10 GEL το καθένα.',
+    tips: ['Στείλτε WhatsApp από πριν με νούμερο παπουτσιού, ύψος και βάρος.', 'Περάστε το βράδυ της Τρίτης, ώστε την Τετάρτη να ανεβείτε κατευθείαν.', 'Φθηνότερη εναλλακτική: Gudauri School, 65 GEL board και μπότες.'],
     phone: '+995599364647', site: 'https://sundanceski.ge/' },
-  spa: { n: 'GoodAura Spa (ιδιωτικό)', r: 'GUD', q: 'GoodAura Spa Gudauri', img: 'peaks', imgNote: 'Ενδεικτική φωτογραφία βουνού',
-    t: 'Ιδιωτικός χώρος με jacuzzi και σάουνα, 400 GEL την ώρα για 4–7 άτομα.' },
-  para: { n: 'Paragliding πάνω από το Γκουνταούρι', r: 'GUD', q: 'Gudauri paragliding', img: 'para2',
-    t: 'Tandem πτήση από 349 GEL, συν 40 GEL για το λιφτ. Εξαρτάται από τον άνεμο: κλείστε με περιθώριο δύο ημερών.',
+  spa: { n: 'GoodAura Spa', r: 'GUD', q: 'GoodAura Spa Gudauri', img: 'peaks', imgNote: 'Ενδεικτική φωτογραφία',
+    t: 'Ιδιωτικός χώρος με jacuzzi και σάουνα για 4–7 άτομα, 400 GEL την ώρα.',
+    tips: ['Μοιρασμένο σε 4 βγαίνει 100 GEL ο καθένας.', 'Κλείστε 1–2 μέρες πριν.', 'Χωρίς αλκοόλ πριν από τη σάουνα.'] },
+  para: { n: 'Paragliding', r: 'GUD', q: 'Gudauri paragliding', img: 'para2',
+    t: 'Tandem πτήση με πιστοποιημένο πιλότο πάνω από τις πίστες και το φαράγγι. Από 349 GEL, συν 40 GEL το λιφτ.',
+    tips: ['Πετάνε μόνο με ήπιο άνεμο: κλείστε για Πέμπτη και κρατήστε Τετάρτη ή Παρασκευή εφεδρεία.', 'Βίντεο από GoPro συνήθως κοστίζει έξτρα.', 'Η ασφάλειά σας πρέπει να γράφει ρητά paragliding.'],
     phone: '+995597699922', site: 'https://georgiaparagliding.com/paragliding-gudauri/' },
-  snow: { n: 'Snowmobile', r: 'GUD', q: 'Gudauri snowmobile', img: 'lift', imgNote: 'Ενδεικτική φωτογραφία λιφτ',
-    t: 'Τιμή ανά μηχάνημα, ο δεύτερος επιβάτης δωρεάν (έως 130 κιλά). Σύντομο 149 GEL, διαδρομή 6 km 299 GEL.',
+  snow: { n: 'Snowmobile', r: 'GUD', q: 'Gudauri snowmobile', img: 'lift', imgNote: 'Ενδεικτική φωτογραφία',
+    t: 'Τιμή ανά μηχάνημα με δύο άτομα (έως 130 κιλά μαζί). Σύντομη βόλτα 149 GEL, διαδρομή 6 km 299 GEL.',
+    tips: ['Δύο μηχανήματα για την παρέα των 4.', 'Δίπλωμα αυτοκινήτου μαζί σας.', 'Καλύτερα το απόγευμα, μετά το board.'],
     phone: '+995597699922', site: 'https://skyatlantida.com/snowmobiling-in-gudauri/' },
   free: { n: 'Freeride με οδηγό', r: 'GUD', q: 'Gudauri freeride guide', img: 'para1', imgNote: 'Ενδεικτική φωτογραφία',
-    t: 'Από 220 GEL. Kobi Valley (bord.ge) ή ολόκληρη μέρα με Vagabond. Ρωτήστε τιμή για παρέα 4.',
+    t: 'Βουνό εκτός πίστας με τοπικό οδηγό, συνήθως στην κοιλάδα Kobi. Από 220 GEL το άτομο.',
+    tips: ['Ο οδηγός δίνει εξοπλισμό χιονοστιβάδας (beacon, φτυάρι, sonda).', 'Ζητήστε τιμή για παρέα 4: βγαίνει φθηνότερα.', 'Η ασφάλεια πρέπει να καλύπτει εκτός πίστας.'],
     site: 'https://bord.ge/en/activity/freeride-kobi-valley.html' },
-  bridgeD: { n: 'Diamond Bridge, Dashbashi', r: 'DASH', q: 'Diamond Bridge Dashbashi Tsalka', img: 'skybike', imgNote: 'Sky bike με τη γέφυρα πίσω',
-    t: 'Γυάλινη γέφυρα 240 m πάνω από το φαράγγι. Είσοδος 59–79 GEL (οι πηγές διαφωνούν). Ανοίγει 10:00. Κλείνει με χιόνι, δυνατή βροχή ή ομίχλη.', g: 79 },
-  stg: { n: 'Άγιος Γεώργιος, Dashbashi', r: 'DASH', q: 'Dashbashi Tsalka St George church', ph: '⛪',
-    t: 'Εκκλησία με θέα στο φαράγγι, περίπου 1 km με τα πόδια από την πύλη.' },
-  fall: { n: 'Καταρράκτης Dashbashi και Bestasheni', r: 'DASH', q: 'Bestasheni waterfall Tsalka', img: 'fall', imgNote: 'Ενδεικτική φωτογραφία καταρράκτη',
-    t: 'Τον χειμώνα παγώνει. Ο δρόμος μπορεί να είναι κλειστός με χιόνι: ρωτήστε στην είσοδο της γέφυρας.' }
+  bridgeD: { n: 'Diamond Bridge', r: 'DASH', q: 'Diamond Bridge Dashbashi Tsalka', img: 'skybike', imgNote: 'Το sky bike, με τη γέφυρα πίσω',
+    t: 'Γυάλινη γέφυρα 240 μέτρων, 280 μέτρα πάνω από το φαράγγι Dashbashi. Είσοδος 59–79 GEL (οι πηγές διαφωνούν).',
+    tips: ['Ανοίγει 10:00.', 'Κλείνει με χιόνι, δυνατή βροχή ή ομίχλη: μάθετε αν είναι ανοιχτό πριν φύγετε από το Γκουνταούρι.', 'Αν είναι κλειστό, πάτε στο Plan B (Ανανούρι, Μτσχέτα, Τιφλίδα).'] },
+  stg: { n: 'Άγιος Γεώργιος Dashbashi', r: 'DASH', q: 'Dashbashi Tsalka St George church', ic: 'church',
+    t: 'Πέτρινη εκκλησία του 10ου αιώνα στην άκρη του φαραγγιού, με την καλύτερη θέα στη γέφυρα.',
+    tips: ['Περίπου 1 km με τα πόδια από την πύλη της γέφυρας.', 'Μπότες με καλό πάτημα: το μονοπάτι παγώνει.'] },
+  fall: { n: 'Καταρράκτης Bestasheni', r: 'DASH', q: 'Bestasheni waterfall Tsalka', img: 'fall', imgNote: 'Ενδεικτική φωτογραφία',
+    t: 'Μικρός καταρράκτης κοντά στην Τσάλκα, που τον χειμώνα συχνά παγώνει.',
+    tips: ['Ρωτήστε στην είσοδο της γέφυρας αν ο δρόμος είναι καθαρός.', 'Αν αργήσετε, παραλείψτε τον: το λεωφορείο των 23:00 έχει προτεραιότητα.'] }
 };
 const REG = {
   KUT: { n: 'Κουταΐσι', lat: 42.18, lon: 42.48 },
@@ -68,263 +89,365 @@ const REG = {
   MTS: { n: 'Μτσχέτα', lat: 41.84, lon: 44.73 },
   ANA: { n: 'Ανανούρι', lat: 42.16, lon: 44.70 },
   GUD: { n: 'Γκουνταούρι', lat: 42.48, lon: 44.49 },
-  DASH: { n: 'Dashbashi / Τσάλκα', lat: 41.59, lon: 44.09 }
+  DASH: { n: 'Dashbashi', lat: 41.59, lon: 44.09 }
 };
 
-/* ====== ΒΑΣΙΚΟ ΠΛΑΝΟ ====== */
+/* ---------- ΠΡΟΓΡΑΜΜΑ ---------- */
 const DAYS = [
-  { id: 'mon', d: 'Δευτέρα 1/2', t: 'Πτήση το βράδυ', img: 'gud_pano', items: [
-    { tm: '19:00', t: 'Αεροδρόμιο Θεσσαλονίκης', x: 'Wizz Air. Μία βαλίτσα 20 κιλών και ένα backpack ο καθένας. Κράνος και γάντια στο backpack.' },
-    { tm: '21:45', t: 'Απογείωση SKG → KUT', x: 'Άφιξη 02:20 ώρα Γεωργίας (+2 ώρες).' }
+  { id: 'mon', s: 'Δε', num: 1, d: 'Δευτέρα 1 Φεβρουαρίου', t: 'Πτήση για Γεωργία', img: 'gud_pano', tz: '+02:00', date: '2027-02-01', items: [
+    { tm: '19:00', t: 'Αεροδρόμιο Θεσσαλονίκης', x: 'Check-in Wizz Air.', tips: ['Μία βαλίτσα 20 κιλών και ένα backpack ο καθένας.', 'Κράνος και γάντια στο backpack, για να μην πιάνουν βάρος.', 'Διαβατήριο και ασφάλεια (στα αγγλικά) στο κινητό.'] },
+    { tm: '21:45', t: 'Πτήση SKG → KUT', x: 'Άφιξη 02:20 ώρα Γεωργίας.', tips: ['Κοιμηθείτε στην πτήση: η Τρίτη είναι μεγάλη μέρα.'] }
   ]},
-  { id: 'tue', d: 'Τρίτη 2/2', t: 'Τιφλίδα με φωτογραφίες', img: 'old', items: [
-    { tm: '02:20', t: 'Προσγείωση στο Κουταΐσι', s: 'kut', x: 'Βγαίνετε για το λεωφορείο προς Τιφλίδα.' },
-    { tm: '~03:00', t: 'Λεωφορείο προς Τιφλίδα', s: 'bus', x: '30 GEL το άτομο, περίπου 4 ώρες. Κοιμηθείτε στο λεωφορείο.' },
-    { tm: '~07:00', t: 'Άφιξη και locker', s: 'locker', x: 'Αφήνετε τις βαλίτσες για λίγες ώρες και περπατάτε ελεύθεροι.' },
-    { tm: '08:00', t: 'Βόλτα και φωτογραφίες', s: 'old', x: 'Παλιά Τιφλίδα, πρωινό καφέ.' },
-    { tm: '09:30', t: 'Γέφυρα της Ειρήνης', s: 'peace', x: 'Φωτογραφίες με το πρωινό φως.' },
-    { tm: '10:30', t: 'Παραλαβή βαλίτσων και αυτοκινήτου', s: 'car', x: 'Από εδώ και πέρα με αμάξι, μέσα και έξω από την πόλη.' },
-    { tm: '11:15', t: 'Sameba', s: 'sameba', x: 'Θέα στην πόλη και μεγάλος ναός.' },
-    { tm: '12:15', t: 'Chronicle of Georgia', s: 'chron', x: 'Στάση για φωτογραφίες και ανάγλυφα.' },
-    { tm: '13:30', t: 'Μονή Τζβάρι', s: 'jvari', x: 'Στη Μτσχέτα. Φαγητό μετά τον δεύτερο ναό.' },
-    { tm: '14:15', t: 'Svetitskhoveli και μεσημεριανό', s: 'sveti', x: 'Khinkali και khachapuri στα μαγαζιά δίπλα.' },
-    { tm: '15:30', t: 'Ανάβαση προς Γκουνταούρι', s: 'gud', x: 'Περίπου 2 ώρες. Πρέπει να οδηγεί ο πιο ξεκούραστος: οι υπόλοιποι κοιμούνται στο αυτοκίνητο.' },
-    { tm: '17:45', t: 'Check-in και εξοπλισμός', s: 'rent', x: 'Περάστε το ίδιο βράδυ από το Sundance να δοκιμάσετε και να πάρετε τα boards, ώστε το πρωί να φύγετε κατευθείαν.' }
+  { id: 'tue', s: 'Τρ', num: 2, d: 'Τρίτη 2 Φεβρουαρίου', t: 'Τιφλίδα και δρόμος για το βουνό', img: 'cliff', tz: '+04:00', date: '2027-02-02', items: [
+    { tm: '02:20', t: 'Προσγείωση στο Κουταΐσι', s: 'kut' },
+    { tm: '03:00', t: 'Λεωφορείο για Τιφλίδα', s: 'bus', x: 'Περίπου 4 ώρες. Ύπνος.' },
+    { tm: '07:00', t: 'Βαλίτσες στο locker', s: 'locker', x: 'Περπατάτε ελεύθεροι για λίγες ώρες.' },
+    { tm: '08:00', t: 'Βόλτα στην Παλιά Τιφλίδα', s: 'old', x: 'Καφές, πρωινό και φωτογραφίες.' },
+    { tm: '09:30', t: 'Γέφυρα της Ειρήνης', s: 'peace' },
+    { tm: '10:30', t: 'Βαλίτσες και αυτοκίνητο', s: 'car', x: 'Από εδώ και πέρα όλα με αμάξι.' },
+    { tm: '11:15', t: 'Sameba', s: 'sameba' },
+    { tm: '12:15', t: 'Chronicle of Georgia', s: 'chron' },
+    { tm: '13:30', t: 'Μονή Τζβάρι', s: 'jvari' },
+    { tm: '14:15', t: 'Svetitskhoveli και φαγητό', s: 'sveti' },
+    { tm: '15:30', t: 'Δρόμος για Γκουνταούρι', s: 'gud', x: 'Περίπου 2 ώρες.', tips: ['Οδηγεί ο πιο ξεκούραστος, οι υπόλοιποι κοιμούνται.', 'Ελέγξτε τον δρόμο στο georoad.gov.ge πριν ξεκινήσετε.', 'Βάλτε βενζίνη στην Τιφλίδα ή στη Μτσχέτα.'] },
+    { tm: '17:45', t: 'Κατάλυμα και εξοπλισμός', s: 'rent', x: 'Πάρτε τα boards από απόψε.' }
   ]},
-  { id: 'wed', d: 'Τετάρτη 3/2', t: 'Snowboard, μέρα 1', img: 'piste', items: [
-    { tm: '09:30', t: 'Πρωινό και κάρτα λιφτ', s: 'gud', x: 'Τριήμερη κάρτα 305 GEL, φθηνότερη από 3 ημερήσιες (360).' },
-    { tm: '10:00', t: 'Snowboard όλη μέρα', x: 'Ζέσταμα σε εύκολες πίστες, μετά ό,τι θέλει η παρέα. Φαγητό στην πίστα.' },
-    { tm: '17:00', t: 'Πίσω στο κατάλυμα', x: 'Ξεκούραση και δείπνο.' }
+  { id: 'wed', s: 'Τε', num: 3, d: 'Τετάρτη 3 Φεβρουαρίου', t: 'Snowboard, μέρα 1', img: 'piste', tz: '+04:00', date: '2027-02-03', items: [
+    { tm: '09:30', t: 'Κάρτα λιφτ', s: 'gud', x: 'Πάρτε την τριήμερη.' },
+    { tm: '10:00', t: 'Snowboard', s: 'gud', x: 'Ζέσταμα σε εύκολες πίστες, μετά ό,τι θέλει η παρέα.' },
+    { tm: '17:00', t: 'Ξεκούραση και δείπνο', x: 'Πίσω στο κατάλυμα.' }
   ]},
-  { id: 'thu', d: 'Πέμπτη 4/2', t: 'Snowboard, μέρα 2', img: 'peaks', items: [
-    { tm: '10:00', t: 'Snowboard όλη μέρα', x: 'Η μέρα με τα περισσότερα περιθώρια για έξτρα, αν τα ψηφίσετε.' },
-    { tm: '17:00', t: 'Πίσω στο κατάλυμα', x: 'Δείπνο και ξεκούραση.' }
+  { id: 'thu', s: 'Πε', num: 4, d: 'Πέμπτη 4 Φεβρουαρίου', t: 'Snowboard, μέρα 2', img: 'peaks', tz: '+04:00', date: '2027-02-04', items: [
+    { tm: '10:00', t: 'Snowboard', s: 'gud', x: 'Η μέρα με τα περισσότερα περιθώρια για έξτρα.' },
+    { tm: '17:00', t: 'Ξεκούραση και δείπνο', x: 'Πίσω στο κατάλυμα.' }
   ]},
-  { id: 'fri', d: 'Παρασκευή 5/2', t: 'Snowboard, μέρα 3', img: 'lift', items: [
-    { tm: '10:00', t: 'Snowboard όλη μέρα', x: 'Τελευταία μέρα στη βάση: δοκιμάστε ό,τι άφησε περιθώριο η Τετάρτη και η Πέμπτη.' },
-    { tm: '17:00', t: 'Επιστροφή εξοπλισμού', s: 'rent', x: 'Παραδώστε τα boards. Φτιάξτε τις βαλίτσες και φορτώστε το αυτοκίνητο από το βράδυ.' }
+  { id: 'fri', s: 'Πα', num: 5, d: 'Παρασκευή 5 Φεβρουαρίου', t: 'Snowboard, μέρα 3', img: 'lift', tz: '+04:00', date: '2027-02-05', items: [
+    { tm: '10:00', t: 'Snowboard', s: 'gud', x: 'Τελευταία μέρα στο βουνό.' },
+    { tm: '17:00', t: 'Επιστροφή εξοπλισμού', s: 'rent', x: 'Φορτώστε το αυτοκίνητο από απόψε.', tips: ['Το Σάββατο φεύγετε 06:00: έτοιμες βαλίτσες και ξυπνητήρια από το βράδυ.'] }
   ]},
-  { id: 'sat', d: 'Σάββατο 6/2', t: 'Diamond Bridge και επιστροφή', img: 'skybike', items: [
-    { tm: '06:00', t: 'Αναχώρηση από Γκουνταούρι', x: 'Πρώτα ελέγξτε τον δρόμο (georoad.gov.ge). Παγωμένοι δρόμοι νωρίς το πρωί: αργά και με αλυσίδες αν χρειάζεται. Περίπου 4–4,5 ώρες.' },
-    { tm: '10:30', t: 'Diamond Bridge', s: 'bridgeD', x: 'Ανοίγει 10:00. Είσοδος 59–79 GEL.' },
-    { tm: '12:00', t: 'Άγιος Γεώργιος και καταρράκτης', s: 'stg', x: 'Μισή ώρα με τα πόδια ως τον ναό. Μετά ο καταρράκτης Bestasheni αν ο δρόμος είναι καθαρός.' },
-    { tm: '15:30', t: 'Πορεία προς Τιφλίδα', x: 'Περίπου 1:40–2 ώρες.' },
-    { tm: '18:30', t: 'Παράδοση αυτοκινήτου', s: 'car', x: 'Βαλίτσες ξανά στο locker για μερικές ώρες, ή αφήστε την παράδοση όσο πιο αργά γίνεται.' },
-    { tm: '19:30', t: 'Τελευταίο δείπνο', s: 'peace', x: 'Γέφυρα της Ειρήνης με φώτα και τραπέζι.' },
-    { tm: '22:15', t: 'Στάση λεωφορείου', s: 'bus', x: '20 λεπτά νωρίτερα.' },
-    { tm: '23:00', t: 'Λεωφορείο προς αεροδρόμιο', s: 'kut', x: 'Άφιξη περίπου 03:00. Πτήση 06:55.' }
+  { id: 'sat', s: 'Σα', num: 6, d: 'Σάββατο 6 Φεβρουαρίου', t: 'Diamond Bridge και αντίο', img: 'skybike', tz: '+04:00', date: '2027-02-06', items: [
+    { tm: '06:00', t: 'Αναχώρηση από Γκουνταούρι', x: 'Περίπου 4–4,5 ώρες ως το Dashbashi.', tips: ['Ελέγξτε τον δρόμο στο georoad.gov.ge.', 'Νωρίς το πρωί έχει πάγο: αργά και με αλυσίδες αν χρειαστεί.', 'Πριν φύγετε, μάθετε αν η γέφυρα είναι ανοιχτή.'] },
+    { tm: '10:30', t: 'Diamond Bridge', s: 'bridgeD' },
+    { tm: '12:00', t: 'Άγιος Γεώργιος', s: 'stg' },
+    { tm: '13:00', t: 'Καταρράκτης και φαγητό', s: 'fall' },
+    { tm: '15:30', t: 'Δρόμος για Τιφλίδα', x: 'Περίπου 2 ώρες.' },
+    { tm: '18:30', t: 'Παράδοση αυτοκινήτου', s: 'car', x: 'Βαλίτσες στο locker για λίγες ώρες.' },
+    { tm: '19:30', t: 'Τελευταίο δείπνο', s: 'peace', x: 'Γέφυρα με φώτα και τραπέζι.' },
+    { tm: '22:15', t: 'Στάση λεωφορείου', s: 'bus', x: '45 λεπτά νωρίτερα, με τις βαλίτσες.' },
+    { tm: '23:00', t: 'Λεωφορείο για αεροδρόμιο', s: 'kut', x: 'Άφιξη περίπου 03:00.' }
   ]},
-  { id: 'sun', d: 'Κυριακή 7/2', t: 'Επιστροφή στην Ελλάδα', img: 'adjar', items: [
-    { tm: '06:55', t: 'Απογείωση KUT → SKG', s: 'kut', x: 'Wizz Air.' },
-    { tm: '07:45', t: 'Προσγείωση στη Θεσσαλονίκη', x: 'Ώρα Ελλάδας.' }
+  { id: 'sun', s: 'Κυ', num: 7, d: 'Κυριακή 7 Φεβρουαρίου', t: 'Επιστροφή', img: 'adjar', tz: '+04:00', date: '2027-02-07', items: [
+    { tm: '06:55', t: 'Πτήση KUT → SKG', s: 'kut' },
+    { tm: '09:45', t: 'Θεσσαλονίκη', x: 'Προσγείωση 07:45 ώρα Ελλάδας.' }
   ]}
 ];
 
-/* ====== ΕΞΤΡΑ (αν ψηθούμε) ====== */
 const EXTRAS = [
-  { id: 'nightski', d: 'fri', tm: '20:00', e: '🌙', n: 'Νυχτερινό σκι/snowboard', g: 80, s: 'gud', x: 'Παρασκευή και Σάββατο 20:00–22:00 τις προηγούμενες σεζόν. Η φετινή τιμή 80 GEL· ρωτήστε αν ισχύει και ποια πίστα.' },
-  { id: 'spa', d: 'thu', tm: '18:00', e: '♨️', n: 'Jacuzzi και σάουνα (ιδιωτικό)', g: 100, s: 'spa', x: '400 GEL την ώρα για όλη την παρέα, δηλαδή 100 GEL ο καθένας.' },
-  { id: 'para', d: 'thu', tm: '12:00', e: '🪂', n: 'Paragliding', g: 389, s: 'para', x: '349 GEL πτήση και 40 GEL λιφτ. Αν ο άνεμος δεν κάνει την Πέμπτη, δοκιμάστε Τετάρτη ή Παρασκευή.' },
-  { id: 'snowS', d: 'wed', tm: '17:00', e: '🛷', n: 'Snowmobile, σύντομο', g: 75, s: 'snow', x: '149 GEL ανά μηχάνημα, 2 άτομα ανά μηχάνημα: 75 GEL ο καθένας.' },
-  { id: 'snowL', d: 'fri', tm: '17:00', e: '🏔', n: 'Snowmobile, διαδρομή 6 km', g: 150, s: 'snow', x: '299 GEL ανά μηχάνημα, 2 άτομα: 150 GEL ο καθένας.' },
-  { id: 'free', d: 'thu', tm: '10:00', e: '🎿', n: 'Freeride με οδηγό', g: 220, s: 'free', x: 'Από 220 GEL το άτομο. Ρωτήστε τιμή για παρέα 4.' },
-  { id: 'skybike', d: 'sat', tm: '11:00', e: '🚴', n: 'Sky bike πάνω από το φαράγγι', g: 120, s: 'bridgeD', x: '120–125 GEL. Ρωτήστε αν λειτουργεί εκείνη τη μέρα.' },
-  { id: 'swing', d: 'sat', tm: '11:30', e: '🎢', n: 'Giant Swing', g: 35, s: 'bridgeD', x: '35 GEL, δίπλα στη γέφυρα.' },
-  { id: 'sulfur', d: 'sat', tm: '18:45', e: '🧖', n: 'Θειούχα λουτρά στην Τιφλίδα', g: 45, s: 'sulfur', x: 'Ιδιωτικό δωμάτιο 130–200 GEL την ώρα, δηλαδή ~45 GEL ο καθένας. Για ζέσταμα πριν το λεωφορείο.' },
-  { id: 'ananuri', d: 'tue', tm: '16:30', e: '🏰', n: 'Στάση στο Ανανούρι', g: 0, s: 'ananuri', x: 'Μόνο αν φύγετε από Μτσχέτα πριν τις 15:30. Αλλιώς προλαβαίνετε μόνο φως ως το Γκουνταούρι.' }
+  { id: 'nightski', d: 'fri', tm: '20:00', n: 'Νυχτερινό snowboard', g: 80, s: 'gud', x: 'Φωτισμένη πίστα Παρασκευή και Σάββατο 20:00–22:00 τις προηγούμενες σεζόν. Ρωτήστε αν ισχύει φέτος.' },
+  { id: 'spa', d: 'thu', tm: '18:00', n: 'Jacuzzi και σάουνα', g: 100, s: 'spa', x: 'Ιδιωτικός χώρος για όλη την παρέα, μία ώρα.' },
+  { id: 'para', d: 'thu', tm: '12:00', n: 'Paragliding', g: 389, s: 'para', x: 'Πτήση 349 GEL συν 40 GEL λιφτ.' },
+  { id: 'snowS', d: 'wed', tm: '17:00', n: 'Snowmobile, σύντομη βόλτα', g: 75, s: 'snow', x: '149 GEL ανά μηχάνημα, δύο άτομα σε κάθε ένα.' },
+  { id: 'snowL', d: 'fri', tm: '17:30', n: 'Snowmobile, διαδρομή 6 km', g: 150, s: 'snow', x: '299 GEL ανά μηχάνημα, δύο άτομα σε κάθε ένα.' },
+  { id: 'free', d: 'thu', tm: '10:00', n: 'Freeride με οδηγό', g: 220, s: 'free', x: 'Μισή μέρα εκτός πίστας με οδηγό.' },
+  { id: 'skybike', d: 'sat', tm: '11:00', n: 'Sky bike', g: 120, s: 'bridgeD', x: 'Ποδήλατο πάνω σε συρματόσχοινο, 280 μέτρα πάνω από το φαράγγι.' },
+  { id: 'swing', d: 'sat', tm: '11:30', n: 'Giant Swing', g: 35, s: 'bridgeD', x: 'Τεράστια κούνια στην άκρη του φαραγγιού.' },
+  { id: 'sulfur', d: 'sat', tm: '20:30', n: 'Θειούχα λουτρά', g: 45, s: 'sulfur', x: 'Ζεστό νερό πριν το λεωφορείο. Ιδιωτικό δωμάτιο μοιρασμένο σε 4.' },
+  { id: 'ananuri', d: 'tue', tm: '16:15', n: 'Στάση στο Ανανούρι', g: 0, s: 'ananuri', x: 'Μόνο αν φύγετε από τη Μτσχέτα πριν τις 15:30.' }
 ];
-const DAYNAMES = Object.fromEntries(DAYS.map(d => [d.id, d.d]));
+const DAYOF = Object.fromEntries(DAYS.map(d => [d.id, d]));
 
-/* ====== ΚΟΣΤΟΣ ====== */
 const COSTS = [
-  { id: 'bus', n: 'Λεωφορεία (πηγαινέλα)', v: 60, c: 60, x: '30 GEL × 2' },
-  { id: 'lock', n: 'Locker Τρίτη και Σάββατο', v: 40, c: 20, x: 'Οικονομικό: μόνο Τρίτη' },
-  { id: 'car', n: 'Αυτοκίνητο 4x4, 5 μέρες (μερίδιο)', v: 140, c: 88, x: 'Εκτίμηση: 40 € ή 25 € τη μέρα, μοιρασμένο σε 4' },
-  { id: 'fuel', n: 'Βενζίνη (μερίδιο)', v: 58, c: 58, x: 'Εκτίμηση για ~700 km' },
-  { id: 'pass', n: 'Κάρτα λιφτ, 3 μέρες', v: 305, c: 305, x: 'Τιμή 2026/27' },
-  { id: 'gear', n: 'Ενοικίαση board και μπότες, 3 μέρες', v: 210, c: 195, x: 'Sundance 70/μέρα ή Gudauri School 65' },
-  { id: 'food', n: 'Φαγητό και καφέδες', v: 350, c: 250, x: 'Εκτίμηση: 70 ή 50 GEL τη μέρα' },
-  { id: 'dia', n: 'Είσοδος Diamond Bridge', v: 79, c: 59, x: 'Οι πηγές λένε 59–79' }
+  { n: 'Λεωφορείο, πηγαινέλα', v: 60, c: 60, x: '30 GEL κάθε διαδρομή' },
+  { n: 'Locker', v: 40, c: 20, x: 'Οικονομικό: μόνο την Τρίτη' },
+  { n: 'Αυτοκίνητο 4x4, 5 μέρες', v: 140, c: 88, x: 'Μερίδιο στα 4, εκτίμηση 40 ή 25 € τη μέρα' },
+  { n: 'Βενζίνη', v: 58, c: 58, x: 'Μερίδιο, εκτίμηση για 700 km' },
+  { n: 'Κάρτα λιφτ, 3 μέρες', v: 305, c: 305, x: 'Τιμή 2026/27' },
+  { n: 'Board και μπότες, 3 μέρες', v: 210, c: 195, x: 'Sundance 70 ή Gudauri School 65 τη μέρα' },
+  { n: 'Φαγητό και καφέδες', v: 350, c: 250, x: 'Εκτίμηση 70 ή 50 GEL τη μέρα' },
+  { n: 'Diamond Bridge', v: 79, c: 59, x: 'Οι πηγές λένε 59 ή 79' }
 ];
-const GEAR_EXTRA = { id: 'outfit', n: 'Ενοικίαση και μπουφάν, παντελόνι, μάσκα', v: 90, x: '30 GEL τη μέρα, αν δεν έχετε δικά σας' };
+const OUTFIT = { n: 'Μπουφάν, παντελόνι, μάσκα', v: 90 };
 
-/* ====== ΚΡΑΤΗΣΕΙΣ / ΤΗΛΕΦΩΝΑ ====== */
-const BOOK = [
-  ['Οδική κατάσταση', 'Ζωντανή κατάσταση δρόμων', '+995322313076', 'https://georoad.gov.ge'],
-  ['Georgian Bus', 'Αεροδρόμιο ↔ Τιφλίδα, 30 GEL', '+995322806060', 'https://georgianbus.com/en/schedule'],
-  ['Smartcase', 'Locker, 20 GEL / 8 ώρες', '+995599473232', 'https://smartcase.ge/'],
-  ['Geolander', 'Ενοικίαση 4x4 από 20–29 €', '', 'https://geo-lander.com/'],
-  ['Sundance', 'Εξοπλισμός snowboard (WhatsApp)', '+995599364647', 'https://sundanceski.ge/'],
-  ['SkyAtlantida', 'Paragliding και snowmobile', '+995597699922', 'https://skyatlantida.com/snowmobiling-in-gudauri/'],
-  ['Chreli Abano', 'Θειούχα λουτρά, Τιφλίδα', '+995322930093', ''],
-  ['Gudauri', 'Επίσημο χιονοδρομικό', '', 'https://gudauri.com/']
+const PHONES = [
+  ['Έκτακτη ανάγκη', 'Ασθενοφόρο, αστυνομία, πυροσβεστική', '112', 'sos'],
+  ['Πρεσβεία Ελλάδας, Τιφλίδα', 'Και εκτός ωραρίου για έκτακτα', '+995322914970', ''],
+  ['Προξενείο Ελλάδας', 'Χαμένο διαβατήριο, νομικά', '+995322938981', ''],
+  ['Οδική κατάσταση', 'Ανοιχτοί και κλειστοί δρόμοι', '+995322313076', ''],
+  ['Georgian Bus', 'Λεωφορείο αεροδρομίου', '+995322806060', ''],
+  ['Smartcase', 'Locker', '+995599473232', ''],
+  ['Sundance', 'Εξοπλισμός, και WhatsApp', '+995599364647', ''],
+  ['SkyAtlantida', 'Paragliding και snowmobile', '+995597699922', ''],
+  ['Chreli Abano', 'Θειούχα λουτρά', '+995322930093', '']
 ];
 const CHECK = [
-  ['Έγγραφα', ['Διαβατήριο σε ισχύ', 'Ασφάλεια υγείας και ατυχήματος στα αγγλικά, στο κινητό', 'Δίπλωμα οδήγησης (ιδανικά και διεθνές)', 'Κάρτα για πληρωμές και 150–200 GEL μετρητά']],
-  ['Βαλίτσα', ['Κράνος και γάντια (δικά σας)', 'Ισοθερμικά, fleece, κάλτσες', 'Γυαλιά ηλίου και αντηλιακό', 'Μαγιό και πετσέτα (spa)', 'Μακρύ παντελόνι για τις εκκλησίες', 'Powerbank και καλώδιο αυτοκινήτου']],
-  ['Πριν φύγουμε', ['Κλείσιμο ασφάλειας (να γράφει snowboard εκτός πίστας)', 'Αυτοκίνητο 4x4 κλεισμένο', 'Εισιτήρια λεωφορείου, και για τις δύο διαδρομές', 'Αρχική ανοιχτή φορά της εφαρμογής, για offline', 'Χάρτες Google offline για Τιφλίδα και Γκουνταούρι', 'eSIM ή roaming']]
+  ['Έγγραφα', ['Διαβατήριο σε ισχύ', 'Ασφάλεια υγείας και ατυχήματος στα αγγλικά', 'Δίπλωμα οδήγησης, ιδανικά και διεθνές', 'Κάρτα και 150–200 GEL μετρητά']],
+  ['Βαλίτσα', ['Κράνος και γάντια', 'Ισοθερμικά, fleece, χοντρές κάλτσες', 'Γυαλιά ηλίου και αντηλιακό', 'Μαγιό, σαγιονάρες', 'Μακρύ παντελόνι για τις εκκλησίες', 'Powerbank και καλώδιο αυτοκινήτου']],
+  ['Πριν φύγουμε', ['Ασφάλεια που γράφει snowboard εκτός πίστας, paragliding, snowmobile', 'Αυτοκίνητο 4x4 κλεισμένο', 'Εισιτήρια λεωφορείου και για τις δύο διαδρομές', 'Ψηφοφορία για τα έξτρα', 'Offline χάρτες Google για Τιφλίδα και Γκουνταούρι', 'eSIM ή roaming']]
 ];
 
-/* ====== ΚΑΤΑΣΤΑΣΗ ====== */
-let S = { ex: {}, mode: 'normal', outfit: false, ck: {} };
+/* ---------- ΚΑΤΑΣΤΑΣΗ ---------- */
+let S = { ex: {}, mode: 'normal', outfit: false, ck: {}, day: null };
 try { Object.assign(S, JSON.parse(localStorage.getItem('g27') || '{}')); } catch (e) {}
 const save = () => { try { localStorage.setItem('g27', JSON.stringify(S)); } catch (e) {} };
+const exOn = () => EXTRAS.filter(e => S.ex[e.id]);
+const dname = id => DAYOF[id].d.split(' ')[0];
 
-/* ====== ΒΟΗΘΗΤΙΚΑ ====== */
-const imgTag = (k, alt = '') => `<img loading="lazy" src="img/${k}.jpg" alt="${alt}">`;
-const photo = s => s.img ? `<div class="ph">${imgTag(s.img, s.n)}${s.imgNote ? `<small>${s.imgNote}</small>` : ''}</div>` : `<div class="ph ph-i"><span>${s.ph || '📍'}</span></div>`;
-function btns(s) {
-  let h = `<a class="b b-main" target="_blank" rel="noopener" href="${mapDir(s.q)}">🧭 Πλοήγηση</a><a class="b" target="_blank" rel="noopener" href="${mapOpen(s.q)}">📍 Maps</a>`;
-  if (s.phone) h += `<a class="b b-call" href="tel:${s.phone}">📞 Κλήση</a>`;
-  if (s.site) h += `<a class="b" target="_blank" rel="noopener" href="${s.site}">🌐 Site</a>`;
-  return h;
+/* ---------- ΕΙΚΟΝΙΔΙΑ ---------- */
+const IC = {
+  nav: '<svg viewBox="0 0 24 24"><path d="M12 2.5 19 20l-7-3.5L5 20 12 2.5Z"/></svg>',
+  pin: '<svg viewBox="0 0 24 24"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 1 1 13 0c0 5-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.3"/></svg>',
+  call: '<svg viewBox="0 0 24 24"><path d="M5 4h3.5l1.7 4.3-2.2 1.4a11 11 0 0 0 6.3 6.3l1.4-2.2L20 15.5V19a1.5 1.5 0 0 1-1.6 1.5C10.9 20 4 13.1 3.5 5.6A1.5 1.5 0 0 1 5 4Z"/></svg>',
+  web: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.4 3.6 5.2 3.6 8.5s-1.1 6.1-3.6 8.5c-2.5-2.4-3.6-5.2-3.6-8.5S9.5 5.9 12 3.5Z"/></svg>',
+  chev: '<svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg>',
+  plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+  check: '<svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
+  plane: '<svg viewBox="0 0 24 24"><path d="M10.5 3.5c0-.8.7-1.5 1.5-1.5s1.5.7 1.5 1.5V9l7.5 4.5V16l-7.5-2.3V18l2.5 2v1.5L12 20.5l-4 1V20l2.5-2v-4.3L3 16v-2.5L10.5 9V3.5Z"/></svg>',
+  bus: '<svg viewBox="0 0 24 24"><rect x="4.5" y="3" width="15" height="15" rx="3"/><path d="M4.5 11h15M8 18v2.5M16 18v2.5"/></svg>',
+  bag: '<svg viewBox="0 0 24 24"><rect x="5" y="7" width="14" height="13" rx="2.5"/><path d="M9 7V4.5h6V7M9 11v5M15 11v5"/></svg>',
+  car: '<svg viewBox="0 0 24 24"><path d="M4 16.5V12l2-5h12l2 5v4.5H4Z"/><path d="M4 12h16"/><circle cx="7.5" cy="16.5" r="1.8"/><circle cx="16.5" cy="16.5" r="1.8"/></svg>',
+  church: '<svg viewBox="0 0 24 24"><path d="M12 2v4M10 4h4M6 21V11l6-5 6 5v10M10 21v-5h4v5M3 21h18"/></svg>',
+  bed: '<svg viewBox="0 0 24 24"><path d="M3 18V7M3 14h18v4M21 14v-2.5a3 3 0 0 0-3-3h-7V14"/><circle cx="7" cy="11" r="1.8"/></svg>'
+};
+
+/* ---------- ΚΟΜΜΑΤΙΑ ---------- */
+const actions = s => {
+  let h = `<a class="act act-go" target="_blank" rel="noopener" href="${mapDir(s.q)}">${IC.nav}<span>Πλοήγηση</span></a>`;
+  if (s.phone) h += `<a class="act act-call" href="tel:${s.phone}">${IC.call}<span>Κλήση</span></a>`;
+  h += `<a class="act" target="_blank" rel="noopener" href="${mapOpen(s.q)}">${IC.pin}<span>Στον χάρτη</span></a>`;
+  if (s.site) h += `<a class="act" target="_blank" rel="noopener" href="${s.site}">${IC.web}<span>Σελίδα</span></a>`;
+  return `<div class="acts">${h}</div>`;
+};
+const hero = s => s.img
+  ? `<figure class="hero"><img src="img/${s.img}.jpg" alt="">${s.imgNote ? `<figcaption>${s.imgNote}</figcaption>` : ''}</figure>`
+  : `<figure class="hero hero-ic">${IC[s.ic] || IC.pin}</figure>`;
+const tipsList = arr => arr && arr.length ? `<section class="tips"><h4>Καλό να ξέρεις</h4><ul>${arr.map(t => `<li>${t}</li>`).join('')}</ul></section>` : '';
+
+function spotSheet(id, extra = {}) {
+  const s = SPOTS[id], meta = [];
+  if (extra.when) meta.push(`<div><dt>Πότε</dt><dd>${extra.when}</dd></div>`);
+  const price = extra.g != null ? extra.g : s.g;
+  if (price != null) meta.push(`<div><dt>${extra.g != null ? 'Ανά άτομο' : 'Τιμή'}</dt><dd>${money(price)}</dd></div>`);
+  meta.push(`<div><dt>Περιοχή</dt><dd>${REG[s.r].n}</dd></div>`);
+  const tips = [...(extra.tips || []), ...(s.tips || [])];
+  return `${hero(s)}<div class="sh-in"><h2 class="sh-t">${extra.title || s.n}</h2>${extra.x ? `<p class="lead">${extra.x}</p>` : ''}<p>${s.t}</p><dl class="meta">${meta.join('')}</dl>${extra.toggle || ''}${actions(s)}${tipsList(tips)}</div>`;
 }
-function spotCard(id) {
-  const s = SPOTS[id];
-  return `<article class="spot">${photo(s)}<div class="sp-b"><h3>${s.n}</h3><p>${s.t}</p>${s.g != null ? `<p class="pr">${money(s.g)}${s.gNote ? ' (' + s.gNote + ')' : ''}</p>` : ''}<div class="btns">${btns(s)}</div></div></article>`;
+function itemSheet(day, i) {
+  const it = DAYOF[day].items[i], when = `${dname(day)}, ${it.tm}`;
+  if (it.s) return spotSheet(it.s, { title: it.t, x: it.x, tips: it.tips, when });
+  const ic = day === 'mon' || day === 'sun' ? IC.plane : day === 'sat' ? IC.car : IC.bed;
+  return `<figure class="hero hero-ic">${ic}</figure><div class="sh-in"><h2 class="sh-t">${it.t}</h2>${it.x ? `<p class="lead">${it.x}</p>` : ''}<dl class="meta"><div><dt>Πότε</dt><dd>${when}</dd></div></dl>${tipsList(it.tips)}</div>`;
+}
+function extraSheet(id) {
+  const e = EXTRAS.find(x => x.id === id), on = !!S.ex[id];
+  const toggle = `<button class="tog ${on ? 'on' : ''}" data-ex="${id}">${on ? IC.check + 'Στο πλάνο, πάτα για αφαίρεση' : IC.plus + 'Προσθήκη στο πλάνο'}</button>`;
+  return spotSheet(e.s, { title: e.n, x: e.x, g: e.g, when: `${dname(e.d)}, ${e.tm}`, toggle });
+}
+function regionSheet(k) {
+  const ids = Object.keys(SPOTS).filter(i => SPOTS[i].r === k);
+  return `<div class="sh-in"><h2 class="sh-t">${REG[k].n}</h2><p class="lead">${ids.length} ${ids.length === 1 ? 'σημείο' : 'σημεία'}. Πάτα για λεπτομέρειες.</p><div class="list">${ids.map(i => { const s = SPOTS[i]; return `<button class="li" data-spot="${i}">${s.img ? `<img src="img/${s.img}.jpg" alt="">` : `<span class="li-ic">${IC[s.ic] || IC.pin}</span>`}<span><b>${s.n}</b><small>${s.g != null ? money(s.g) : 'Δωρεάν'}</small></span>${IC.chev}</button>`; }).join('')}</div></div>`;
+}
+function sosSheet() {
+  return `<div class="sh-in"><h2 class="sh-t">Έκτακτη ανάγκη</h2><p class="lead">Στη Γεωργία ένας αριθμός για όλα: ασθενοφόρο, αστυνομία, πυροσβεστική. Μιλάνε και αγγλικά.</p>
+  <a class="call112" href="tel:112">${IC.call}<span><b>Κλήση 112</b><small>Πάτα για να καλέσεις τώρα</small></span></a>
+  <div class="list">${PHONES.slice(1, 3).map(p => `<a class="li" href="tel:${p[2]}"><span class="li-ic">${IC.call}</span><span><b>${p[0]}</b><small>${p[1]}</small></span>${IC.chev}</a>`).join('')}</div>
+  ${tipsList(['Πείτε πού είστε: «Gudauri, ski resort» ή τη διεύθυνση του καταλύματος.', 'Τηλεφωνήστε και στην ασφαλιστική σας: ο αριθμός είναι στο συμβόλαιο.', 'Στην πίστα, ειδοποιήστε τον υπάλληλο του πλησιέστερου λιφτ: η ομάδα διάσωσης του χιονοδρομικού φτάνει πιο γρήγορα.'])}</div>`;
 }
 
-/* ====== ΟΘΟΝΕΣ ====== */
+/* ---------- ΦΥΛΛΟ ---------- */
+const stack = [];
+function openSheet(html, push = false) {
+  const sh = $('#sheet'), body = $('#sheet-body');
+  if (push && !sh.hidden) stack.push(body.innerHTML); else stack.length = 0;
+  body.innerHTML = html;
+  $('#sheetBack').hidden = !stack.length;
+  if (sh.hidden) { sh.hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => sh.classList.add('open'))); document.body.classList.add('lock'); }
+  $('.sheet-card').scrollTop = 0;
+}
+function closeSheet() {
+  const sh = $('#sheet'); if (sh.hidden) return;
+  sh.classList.remove('open'); document.body.classList.remove('lock'); stack.length = 0;
+  setTimeout(() => { sh.hidden = true; $('.sheet-card').style.transform = ''; }, reduce ? 0 : 260);
+}
+function back() { if (stack.length) { $('#sheet-body').innerHTML = stack.pop(); $('#sheetBack').hidden = !stack.length; } }
+let toastT;
+function toast(msg) { const t = $('#toast'); t.innerHTML = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2600); }
+
+/* ---------- ΟΘΟΝΕΣ ---------- */
+function nextUp() {
+  const now = Date.now(), all = [];
+  DAYS.forEach(d => dayItems(d).forEach(it => all.push({ d, it, at: new Date(`${d.date}T${it.tm}:00${d.tz}`).getTime() })));
+  return all.sort((a, b) => a.at - b.at).find(a => a.at > now);
+}
+function currentDay() {
+  if (S.day && DAYOF[S.day]) return S.day;
+  const n = nextUp();
+  return n && Date.now() > new Date('2027-02-01T00:00:00+02:00').getTime() ? n.d.id : 'mon';
+}
+function dayItems(d) {
+  const base = d.items.map((it, i) => ({ ...it, i }));
+  const ex = exOn().filter(e => e.d === d.id).map(e => ({ tm: e.tm, t: e.n, x: e.x, s: e.s, ex: e.id, g: e.g }));
+  return base.concat(ex).sort((a, b) => a.tm.localeCompare(b.tm));
+}
+const rowAttr = (d, it) => it.ex ? `data-extra="${it.ex}"` : `data-item="${d}:${it.i}"`;
 function viewDays() {
-  const sel = DAYS.map(d => `<a class="chip" href="#day-${d.id}">${d.d.split(' ')[0]}</a>`).join('');
-  const dayHtml = DAYS.map(d => {
-    const chosen = EXTRAS.filter(e => e.d === d.id && S.ex[e.id]);
-    const items = d.items.map(i => ({ ...i, ex: false })).concat(chosen.map(e => ({ tm: e.tm, t: e.e + ' ' + e.n, s: e.s, x: e.x, g: e.g, ex: true, id: e.id })));
-    items.sort((a, b) => a.tm.replace('~', '').localeCompare(b.tm.replace('~', '')));
-    const sug = EXTRAS.filter(e => e.d === d.id && !S.ex[e.id]);
-    return `<section class="day" id="day-${d.id}"><div class="day-h" style="background-image:linear-gradient(180deg,rgba(18,38,63,.05),rgba(18,38,63,.85)),url(img/${(SPOTS[d.img] && SPOTS[d.img].img) || d.img}.jpg)"><small>${d.d}</small><h2>${d.t}</h2></div>
-    <ol class="tl">${items.map(i => `<li class="${i.ex ? 'ex' : ''}"><div class="tm">${i.tm}</div><div class="tb"><b>${i.t}</b>${i.ex ? '<span class="tag">έξτρα</span>' : ''}<p>${i.x || ''}</p>${i.g != null && i.g > 0 ? `<span class="price">${money(i.g)} ανά άτομο</span>` : ''}${i.s ? `<div class="btns"><button class="b" data-spot="${i.s}">ℹ️ Λεπτομέρειες</button><a class="b b-main" target="_blank" rel="noopener" href="${mapDir(SPOTS[i.s].q)}">🧭 Πλοήγηση</a>${SPOTS[i.s].phone ? `<a class="b b-call" href="tel:${SPOTS[i.s].phone}">📞</a>` : ''}</div>` : ''}${i.ex ? `<button class="lnk" data-ex="${i.id}">Αφαίρεση από το πλάνο</button>` : ''}</div></li>`).join('')}</ol>
-    ${sug.length ? `<div class="sug"><b>Έξτρα ιδέες για σήμερα</b>${sug.map(e => `<button class="chip2" data-ex="${e.id}">+ ${e.e} ${e.n} <small>${e.g ? money(e.g) : 'δωρεάν'}</small></button>`).join('')}</div>` : ''}</section>`;
-  }).join('');
-  return `<div class="chips">${sel}</div>${dayHtml}<p class="note">Οι ώρες είναι ενδεικτικές. Τα έξτρα που διαλέξετε μπαίνουν μόνα τους στην κατάλληλη μέρα και στο κόστος.</p>`;
+  const cur = DAYOF[currentDay()], idx = DAYS.indexOf(cur);
+  const strip = DAYS.map(d => { const n = exOn().filter(e => e.d === d.id).length; return `<button class="dt ${d.id === cur.id ? 'on' : ''}" data-day="${d.id}" aria-pressed="${d.id === cur.id}"><small>${d.s}</small><b>${d.num}</b>${n ? '<i aria-label="έχει έξτρα"></i>' : ''}</button>`; }).join('');
+  const nx = nextUp();
+  const nextCard = nx ? `<button class="next" ${rowAttr(nx.d.id, nx.it)}><span class="next-l"><small>Επόμενο</small><b>${nx.it.t}</b></span><span class="next-r">${dname(nx.d.id)}<br>${nx.it.tm}</span></button>` : '';
+  const sug = EXTRAS.filter(e => e.d === cur.id && !S.ex[e.id]);
+  const heroImg = SPOTS[cur.img] ? SPOTS[cur.img].img : cur.img;
+  return `<div class="strip" role="group" aria-label="Μέρες">${strip}</div>
+  ${nextCard}
+  <section class="day" id="dayPane">
+    <header class="day-h"><img src="img/${heroImg}.jpg" alt=""><div class="day-t"><span class="dnum" aria-hidden="true">${cur.num}</span><span><small>${cur.d}</small><h1>${cur.t}</h1></span></div></header>
+    <ol class="tl">${dayItems(cur).map(it => `<li><button class="row ${it.ex ? 'is-ex' : ''}" ${rowAttr(cur.id, it)}><time>${it.tm}</time><span class="row-b"><b>${it.t}</b>${it.x ? `<small>${it.x}</small>` : ''}${it.ex ? `<em>Έξτρα, ${eur(it.g)} € το άτομο</em>` : ''}</span>${IC.chev}</button></li>`).join('')}</ol>
+    ${sug.length ? `<div class="sug"><h3>Κάτι παραπάνω σήμερα;</h3><div class="pills">${sug.map(e => `<button class="pill" data-extra="${e.id}">${IC.plus}<span>${e.n}</span><small>${e.g ? '~' + eur(e.g) + ' €' : 'δωρεάν'}</small></button>`).join('')}</div></div>` : ''}
+    <div class="pager">${idx > 0 ? `<button class="pg pg-l" data-day="${DAYS[idx - 1].id}">${IC.chev}<span>${dname(DAYS[idx - 1].id)}</span></button>` : '<span></span>'}${idx < DAYS.length - 1 ? `<button class="pg" data-day="${DAYS[idx + 1].id}"><span>${dname(DAYS[idx + 1].id)}</span>${IC.chev}</button>` : '<span></span>'}</div>
+  </section>
+  <p class="hint">Σύρε αριστερά ή δεξιά για την επόμενη μέρα. Πάτα σε κάθε γραμμή για λεπτομέρειες.</p>`;
 }
-
 function viewMap() {
   const W = 860, H = 600, lon0 = 42.15, lon1 = 45.05, lat0 = 41.4, lat1 = 42.7;
-  const LB = { KUT: [0, -26, 'middle'], TBS: [-24, 34, 'end'], MTS: [-24, 8, 'end'], ANA: [-24, 8, 'end'], GUD: [0, -26, 'middle'], DASH: [0, 44, 'middle'] };
   const P = k => [((REG[k].lon - lon0) / (lon1 - lon0)) * W, ((lat1 - REG[k].lat) / (lat1 - lat0)) * H];
+  const LB = { KUT: [0, -34, 'middle'], TBS: [-30, 46, 'middle'], MTS: [-30, 8, 'end'], ANA: [-30, 8, 'end'], GUD: [-30, -10, 'end'], DASH: [0, 50, 'middle'] };
   const [kx, ky] = P('KUT'), [tx, ty] = P('TBS'), [mx, my] = P('MTS'), [ax, ay] = P('ANA'), [gx, gy] = P('GUD'), [dx, dy] = P('DASH');
-  const pin = (k, cls = '') => { const [x, y] = P(k); const n = Object.values(SPOTS).filter(s => s.r === k).length; const [ox, oy, an] = LB[k]; return `<g class="pin ${cls}" data-reg="${k}" tabindex="0" role="button" aria-label="${REG[k].n}"><circle cx="${x}" cy="${y}" r="30" class="halo"/><circle cx="${x}" cy="${y}" r="16"/><text x="${x + ox}" y="${y + oy}" text-anchor="${an}">${REG[k].n}</text><text x="${x}" y="${y + 6}" text-anchor="middle" class="cnt">${n}</text></g>`; };
-  return `<h2 class="h">Χάρτης</h2><p class="sub">Πάτα πάνω σε μια πόλη για φωτογραφίες, τιμές, πλοήγηση και κλήσεις. Ο χάρτης είναι σχηματικός και δουλεύει offline.</p>
-  <div class="mapbox"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Χάρτης διαδρομής">
-  <defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9f1f8"/><stop offset="1" stop-color="#dfe9d9"/></linearGradient></defs>
-  <rect width="${W}" height="${H}" rx="18" fill="url(#bg)"/>
-  <path d="M0 ${H * .88} Q${W * .3} ${H * .7} ${W * .55} ${H * .78} T${W} ${H * .62} V${H} H0Z" fill="#cfdcc8" opacity=".6"/>
-  <path d="M${W * .45} 0 Q${W * .55} ${H * .22} ${W * .7} ${H * .15} T${W} ${H * .3} V0Z" fill="#fff" opacity=".7"/>
-  <path class="rt bus" d="M${kx} ${ky} Q${(kx + tx) / 2} ${ky + 120} ${tx} ${ty}"/>
+  const pin = k => { const [x, y] = P(k), n = Object.values(SPOTS).filter(s => s.r === k).length, [ox, oy, an] = LB[k];
+    return `<g class="pin ${k === 'GUD' ? 'hot' : ''}" data-reg="${k}" tabindex="0" role="button" aria-label="${REG[k].n}, ${n} σημεία"><circle cx="${x}" cy="${y}" r="36" class="halo"/><circle cx="${x}" cy="${y}" r="20" class="dot"/><text x="${x}" y="${y + 7}" text-anchor="middle" class="cnt">${n}</text><text x="${x + ox}" y="${y + oy}" text-anchor="${an}" class="lbl">${REG[k].n}</text></g>`; };
+  return `<div class="pad"><h1 class="h">Χάρτης</h1><p class="sub">Πάτα μια περιοχή για να δεις τα σημεία της. Ο αριθμός λέει πόσα είναι.</p>
+  <div class="mapbox"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Σχηματικός χάρτης της διαδρομής">
+  <rect width="${W}" height="${H}" rx="22" class="m-bg"/>
+  <path class="m-mt" d="M330 0 L400 70 L450 35 L530 120 L590 60 L660 140 L730 85 L860 190 V0Z"/>
+  <path class="m-sn" d="M400 70 L420 50 L450 35 L470 60 L440 55Z M590 60 L615 45 L640 85 L610 75Z M730 85 L760 70 L790 110 L760 100Z"/>
+  <path class="rt bus" d="M${kx} ${ky} Q${(kx + tx) / 2} ${ky + 160} ${tx} ${ty}"/>
   <path class="rt car" d="M${tx} ${ty} L${mx} ${my} L${ax} ${ay} L${gx} ${gy}"/>
-  <path class="rt car2" d="M${tx} ${ty} Q${(tx + dx) / 2} ${ty + 60} ${dx} ${dy}"/>
-  ${['KUT', 'TBS', 'MTS', 'ANA', 'GUD', 'DASH'].map(k => pin(k, k === 'GUD' ? 'hot' : '')).join('')}
+  <path class="rt car2" d="M${gx} ${gy} Q${dx - 60} ${(gy + dy) / 2 - 40} ${dx} ${dy} Q${(tx + dx) / 2} ${dy + 70} ${tx} ${ty}"/>
+  ${Object.keys(REG).map(pin).join('')}
   </svg></div>
-  <div class="legend"><span><i class="l-bus"></i>Λεωφορείο</span><span><i class="l-car"></i>Αυτοκίνητο Τρίτη</span><span><i class="l-car2"></i>Σάββατο (Diamond Bridge)</span></div>
-  <div class="regs">${Object.keys(REG).map(k => `<button class="chip2" data-reg="${k}">${REG[k].n}</button>`).join('')}</div>`;
+  <ul class="legend"><li><i class="l-bus"></i>Λεωφορείο</li><li><i class="l-car"></i>Τρίτη, αυτοκίνητο</li><li><i class="l-car2"></i>Σάββατο, Diamond Bridge</li></ul>
+  <div class="list">${Object.keys(REG).map(k => { const n = Object.values(SPOTS).filter(s => s.r === k).length; return `<button class="li" data-reg="${k}"><span class="li-ic">${IC.pin}</span><span><b>${REG[k].n}</b><small>${n} ${n === 1 ? 'σημείο' : 'σημεία'}</small></span>${IC.chev}</button>`; }).join('')}</div></div>`;
 }
-
 function viewExtras() {
-  const n = EXTRAS.filter(e => S.ex[e.id]).length;
-  const tot = EXTRAS.filter(e => S.ex[e.id]).reduce((a, e) => a + e.g, 0);
-  return `<h2 class="h">Έξτρα ιδέες</h2><p class="sub">Το βασικό πλάνο είναι ελαφρύ. Εδώ διαλέγετε ό,τι ψηθεί η παρέα: πατάτε και μπαίνει στη σωστή μέρα και στο κόστος. Τιμές ανά άτομο.</p>
-  <div class="sumbar"><b>${n}</b> έξτρα επιλεγμένα · <b>${money(tot)}</b> ανά άτομο</div>
-  ${EXTRAS.map(e => {
-    const s = SPOTS[e.s], on = !!S.ex[e.id];
-    return `<article class="xcard ${on ? 'on' : ''}">${photo(s)}<div class="sp-b"><div class="xh"><h3>${e.e} ${e.n}</h3><span class="when">${DAYNAMES[e.d].split(' ')[0]} · ${e.tm}</span></div><p>${e.x}</p><p class="pr">${e.g ? money(e.g) + ' ανά άτομο' : 'Δωρεάν'}</p>
-    <div class="btns"><button class="b ${on ? 'b-on' : 'b-main'}" data-ex="${e.id}">${on ? '✓ Στο πλάνο (πάτα για αφαίρεση)' : '+ Θέλω να το κάνουμε'}</button><a class="b" target="_blank" rel="noopener" href="${mapDir(s.q)}">🧭</a>${s.phone ? `<a class="b b-call" href="tel:${s.phone}">📞</a>` : ''}${s.site ? `<a class="b" target="_blank" rel="noopener" href="${s.site}">🌐</a>` : ''}</div></div></article>`;
-  }).join('')}
-  <div class="box"><h3>Αν χαλάσει ο καιρός</h3><p>Αν κλείσουν τα λιφτ από αέρα ή χιονοθύελλα: ξεκούραση και spa, φαγητό με κρασί, ή κατεβείτε σε Ανανούρι και Μτσχέτα, και στην Τιφλίδα τελεφερίκ στη Ναρικάλα και funicular στο Mtatsminda.</p></div>
-  <div class="box"><h3>Το αφήσαμε έξω</h3><p><b>Kazbegi με 4x4.</b> Ο δρόμος Γκουνταούρι–Kobi κλείνει συχνά τον χειμώνα και θα έτρωγε μέρα από το board. Αν μια μέρα κλείσουν τα λιφτ και ο δρόμος είναι ανοιχτός, αξίζει.</p></div>`;
+  const on = exOn(), tot = on.reduce((a, e) => a + e.g, 0);
+  return `<div class="pad"><h1 class="h">Έξτρα</h1><p class="sub">Το βασικό πλάνο είναι ελαφρύ. Ό,τι ψηφίσει η παρέα το προσθέτετε εδώ και μπαίνει μόνο του στη σωστή μέρα και στο κόστος.</p>
+  <div class="exsum"><span><b>${on.length}</b> στο πλάνο</span><span>${tot ? '+' + money(tot) + ' το άτομο' : 'Κανένα ακόμη'}</span></div>
+  <div class="xgrid">${EXTRAS.map(e => { const s = SPOTS[e.s], isOn = !!S.ex[e.id];
+    return `<article class="xc ${isOn ? 'on' : ''}"><button class="xc-open" data-extra="${e.id}">${s.img ? `<img src="img/${s.img}.jpg" alt="">` : `<span class="xc-ic">${IC[s.ic]}</span>`}<span class="xc-b"><small>${dname(e.d)} ${e.tm}</small><b>${e.n}</b><span class="xc-p">${money(e.g)}</span></span></button><button class="xc-tog" data-ex="${e.id}" aria-pressed="${isOn}" aria-label="${isOn ? 'Αφαίρεση' : 'Προσθήκη'}: ${e.n}">${isOn ? IC.check : IC.plus}</button></article>`; }).join('')}</div>
+  <section class="note-b"><h3>Αν χαλάσει ο καιρός</h3><p>Με αέρα ή χιονοθύελλα κλείνουν τα πάνω λιφτ. Τότε: spa, φαγητό με κρασί, ή κατεβείτε στο Ανανούρι και στη Μτσχέτα.</p></section>
+  <section class="note-b"><h3>Το αφήσαμε έξω: Kazbegi</h3><p>Ο δρόμος Γκουνταούρι–Kobi κλείνει συχνά τον χειμώνα και θα έτρωγε μια μέρα από το board. Αν κλείσουν τα λιφτ και ο δρόμος είναι ανοιχτός, αξίζει.</p></section></div>`;
 }
-
 function viewCost() {
   const cheap = S.mode === 'cheap';
-  const base = COSTS.map(c => ({ ...c, val: cheap && c.c != null ? c.c : c.v }));
-  const exs = EXTRAS.filter(e => S.ex[e.id]).map(e => ({ n: e.e + ' ' + e.n, val: e.g }));
-  if (S.outfit) exs.push({ n: GEAR_EXTRA.n, val: GEAR_EXTRA.v });
+  const base = COSTS.map(c => ({ ...c, val: cheap ? c.c : c.v }));
+  const exs = exOn().map(e => ({ n: e.n, val: e.g }));
+  if (S.outfit) exs.push({ n: OUTFIT.n, val: OUTFIT.v });
   const bt = base.reduce((a, c) => a + c.val, 0), et = exs.reduce((a, c) => a + c.val, 0), t = bt + et;
-  return `<h2 class="h">Κόστος ανά άτομο</h2><p class="sub">Χωρίς αεροπορικά, διαμονή και ασφάλεια. Τιμές σε GEL με το ποσό σε ευρώ δίπλα (1 € ≈ ${RATE} GEL).</p>
-  <div class="seg"><button class="${!cheap ? 'on' : ''}" data-mode="normal">Κανονικό</button><button class="${cheap ? 'on' : ''}" data-mode="cheap">Οικονομικό</button></div>
-  <table class="tbl"><tr><th>Βασικά</th><th class="n">GEL</th><th class="n">€</th></tr>
-  ${base.map(c => `<tr><td>${c.n}<small>${c.x}</small></td><td class="n">${c.val}</td><td class="n">${eur(c.val)}</td></tr>`).join('')}
-  <tr class="sum"><td>Σύνολο βασικών</td><td class="n">${bt}</td><td class="n">${eur(bt)}</td></tr></table>
-  <label class="chk"><input type="checkbox" id="outfit" ${S.outfit ? 'checked' : ''}> ${GEAR_EXTRA.n} (+${GEAR_EXTRA.v} GEL)<small>${GEAR_EXTRA.x}</small></label>
-  <table class="tbl"><tr><th>Έξτρα που διαλέξατε</th><th class="n">GEL</th><th class="n">€</th></tr>
-  ${exs.length ? exs.map(c => `<tr><td>${c.n}</td><td class="n">${c.val}</td><td class="n">${eur(c.val)}</td></tr>`).join('') : '<tr><td colspan="3" class="mut">Κανένα ακόμη. Δείτε το μενού Έξτρα.</td></tr>'}
-  <tr class="sum"><td>Σύνολο έξτρα</td><td class="n">${et}</td><td class="n">${eur(et)}</td></tr></table>
-  <div class="total"><div><small>Σύνολο ανά άτομο</small><b>${t} GEL</b><span>~${eur(t)} €</span></div><div><small>Όλη η παρέα (4)</small><b>${t * 4} GEL</b><span>~${eur(t * 4)} €</span></div></div>
-  <p class="note">Αυτοκίνητο, βενζίνη και φαγητό είναι δικές μου εκτιμήσεις. Οι υπόλοιπες τιμές είναι από τους παρόχους (Δεκέμβριος 2026) και μπορεί να αλλάξουν. Η είσοδος του Diamond Bridge έχει διαφορετικές τιμές ανά πηγή: 59–79 GEL.</p>`;
+  const row = c => `<li><span><b>${c.n}</b>${c.x ? `<small>${c.x}</small>` : ''}</span><span class="amt">${c.val} GEL<i>~${eur(c.val)} €</i></span></li>`;
+  return `<div class="pad"><h1 class="h">Κόστος</h1><p class="sub">Ανά άτομο, χωρίς αεροπορικά, διαμονή και ασφάλεια. 1 € ≈ ${RATE} GEL.</p>
+  <div class="total"><small>Σύνολο ανά άτομο</small><b>${t} GEL</b><span>~${eur(t)} €, η παρέα των 4 ~${eur(t * 4)} €</span></div>
+  <div class="seg" role="radiogroup" aria-label="Προϋπολογισμός"><button role="radio" aria-checked="${!cheap}" class="${!cheap ? 'on' : ''}" data-mode="normal">Κανονικό</button><button role="radio" aria-checked="${cheap}" class="${cheap ? 'on' : ''}" data-mode="cheap">Οικονομικό</button></div>
+  <h3 class="h3">Βασικά <span>${bt} GEL, ~${eur(bt)} €</span></h3><ul class="costs">${base.map(row).join('')}</ul>
+  <label class="sw"><input type="checkbox" id="outfit" ${S.outfit ? 'checked' : ''}><span class="sw-t"><b>Νοικιάζω και ρούχα</b><small>${OUTFIT.n}, +${OUTFIT.v} GEL (~${eur(OUTFIT.v)} €)</small></span><span class="sw-k" aria-hidden="true"></span></label>
+  <h3 class="h3">Έξτρα <span>${et} GEL, ~${eur(et)} €</span></h3>
+  ${exs.length ? `<ul class="costs">${exs.map(row).join('')}</ul>` : `<a class="empty" href="#/extras"><span>Δεν έχετε προσθέσει έξτρα. Δείτε τις ιδέες</span>${IC.chev}</a>`}
+  <p class="fine">Αυτοκίνητο, βενζίνη και φαγητό είναι δικές μου εκτιμήσεις. Οι υπόλοιπες τιμές είναι από τους παρόχους (Δεκέμβριος 2026) και μπορεί να αλλάξουν.</p></div>`;
 }
-
+const fmtTel = p => p === '112' ? '112' : p.replace(/^\+995(\d{3})(\d{3})(\d+)$/, '+995 $1 $2 $3');
 function viewGuide() {
-  const ck = CHECK.map(([h, l], gi) => `<div class="box"><h3>${h}</h3>${l.map((t, i) => { const k = gi + '-' + i; return `<label class="chk"><input type="checkbox" data-ck="${k}" ${S.ck[k] ? 'checked' : ''}> ${t}</label>`; }).join('')}</div>`).join('');
-  return `<h2 class="h">Οδηγός</h2>
-  <div class="box warn"><h3>Η ασφάλεια είναι υποχρεωτική</h3><p>Από 1/1/2026 κάθε τουρίστας χρειάζεται ασφάλεια υγείας και ατυχήματος για όλη τη διαμονή (κάλυψη τουλάχιστον 30.000 GEL). Ζητήστε να καλύπτει ρητά <b>snowboard, εκτός πίστας, paragliding και snowmobile</b>, γιατί οι απλές ταξιδιωτικές συνήθως τα εξαιρούν.</p></div>
-  <h3 class="h3">Κρατήσεις και τηλέφωνα</h3>
-  ${BOOK.map(b => `<div class="row"><div><b>${b[0]}</b><small>${b[1]}</small></div><div class="btns">${b[2] ? `<a class="b b-call" href="tel:${b[2]}">📞 ${b[2].replace('+995', '+995 ')}</a>` : ''}${b[3] ? `<a class="b" target="_blank" rel="noopener" href="${b[3]}">🌐</a>` : ''}</div></div>`).join('')}
-  <a class="b b-sos big" href="tel:112">🆘 Κλήση έκτακτης ανάγκης 112</a>
-  <h3 class="h3">Στον δρόμο</h3>
-  <div class="box"><ul><li>Χειμερινά λάστιχα υποχρεωτικά στα ορεινά από 1/12 ως 1/3. Η αστυνομία μπορεί να ζητήσει και αλυσίδες.</li><li>Ο δρόμος Γκουνταούρι–Kobi κλείνει συχνά, ο δρόμος προς το Γκουνταούρι συνήθως όχι.</li><li>Μηδέν αλκοόλ για όποιον οδηγεί.</li><li>Στην Τιφλίδα το Bolt είναι φθηνότερο από το πάρκινγκ, όταν δεν έχετε το αμάξι.</li></ul></div>
-  <h3 class="h3">Τι θα φάμε</h3>
-  <div class="two">${spotCardFood('food', 'Khinkali και κρασί', 'Khinkali με το χέρι: δαγκώνεις, ρουφάς τον ζωμό, αφήνεις το κοτσάνι. Κρασί από πιθάρι και chacha, ποτέ πριν από board ή τιμόνι.')}${spotCardFood('adjar', 'Adjaruli khachapuri', 'Βάρκα με τυρί, αυγό και βούτυρο. Μία στα δύο. Lobio, kharcho και mtsvadi για μετά το χιόνι.')}</div>
+  const ck = CHECK.map(([h, l], gi) => { const done = l.filter((_, i) => S.ck[gi + '-' + i]).length;
+    return `<details class="acc"><summary><b>${h}</b><span class="cnt">${done}/${l.length}</span>${IC.chev}</summary><div class="acc-b">${l.map((t, i) => { const k = gi + '-' + i; return `<label class="ck"><input type="checkbox" data-ck="${k}" ${S.ck[k] ? 'checked' : ''}><span>${t}</span></label>`; }).join('')}</div></details>`; }).join('');
+  return `<div class="pad"><h1 class="h">Οδηγός</h1>
+  <section class="warn"><h3>Η ασφάλεια είναι υποχρεωτική</h3><p>Από 1/1/2026 κάθε τουρίστας χρειάζεται ασφάλεια υγείας και ατυχήματος για όλη τη διαμονή, με κάλυψη τουλάχιστον 30.000 GEL. Να γράφει ρητά <b>snowboard εκτός πίστας, paragliding και snowmobile</b>.</p></section>
+  <h3 class="h3">Τηλέφωνα</h3>
+  <div class="list">${PHONES.map(p => `<a class="li ${p[3] === 'sos' ? 'li-sos' : ''}" href="tel:${p[2]}"><span class="li-ic">${IC.call}</span><span><b>${p[0]}</b><small>${p[1]}</small></span><span class="num">${fmtTel(p[2])}</span></a>`).join('')}</div>
   <h3 class="h3">Checklist</h3>${ck}
-  <h3 class="h3">Εγκατάσταση και offline</h3>
-  <div class="box"><p><b>Android (Chrome):</b> μενού ⋮ → «Εγκατάσταση εφαρμογής».<br><b>iPhone (Safari):</b> κουμπί κοινοποίησης → «Προσθήκη στην οθόνη Αφετηρίας».<br>Ανοίξτε την εφαρμογή μία φορά με internet. Μετά δουλεύει και χωρίς σήμα. Οι πλοηγήσεις στο Google Maps χρειάζονται δίκτυο: κατεβάστε offline χάρτες Τιφλίδας και Γκουνταούρι.</p><button class="b" id="inst" hidden>⬇️ Εγκατάσταση τώρα</button></div>
-  <h3 class="h3">Φωτογραφίες και πηγές</h3>
-  <p class="src">Φωτογραφίες από το Wikimedia Commons (CC0, CC BY, CC BY-SA), περικομμένες· οι περισσότερες είναι καλοκαιρινές, τον Φεβρουάριο περιμένετε χιόνι. Alexey Okhrimenko · Vyacheslav Argenberg (Jvari, Sameba, φαγητό) · Dmitry A. Mottl (Svetitskhoveli) · Peyman Zehtab Fard (Bridge of Peace) · Reda Kerbush, Marcin Konsek (Abanotubani) · Abramia Giorgi (Chronicle) · Bernard Gagnon (Ανανούρι) · Levan Gokadze (πίστες, κορυφές, λιφτ) · Андрей Бобровский, Skyatlantid (paragliding) · Rudolph A. Furtado (sky bike) · Daviti Zhorzholiani (καταρράκτης) · Eugene Krasnaok (khachapuri).<br>Τιμές από georgianbus.com, smartcase.ge, geo-lander.com, sundanceski.ge, gudauri.com, skyatlantida.com, georgiaparagliding.com, bord.ge κ.ά. Έλεγχος 31/12/2026. Δεν είναι ακόμη επιβεβαιωμένα: το ωράριο λεωφορείων Φεβρουαρίου, η τιμή του Diamond Bridge, οι μέρες νυχτερινού σκι και οι τιμές αυτοκινήτου για τις ημερομηνίες σας.</p>`;
+  <h3 class="h3">Χρήσιμα</h3>
+  <details class="acc"><summary><b>Στον δρόμο</b>${IC.chev}</summary><div class="acc-b"><ul class="ul"><li>Χειμερινά λάστιχα υποχρεωτικά στα ορεινά από 1/12 ως 1/3. Η αστυνομία μπορεί να ζητήσει και αλυσίδες.</li><li>Ζωντανή κατάσταση δρόμων: <a href="https://georoad.gov.ge" target="_blank" rel="noopener">georoad.gov.ge</a></li><li>Ο δρόμος προς το Γκουνταούρι κλείνει σπάνια. Αυτός μετά το Γκουνταούρι, προς Kobi, κλείνει συχνά.</li><li>Μηδέν αλκοόλ για όποιον οδηγεί.</li></ul></div></details>
+  <details class="acc"><summary><b>Τι θα φάμε</b>${IC.chev}</summary><div class="acc-b"><div class="food"><img src="img/food.jpg" alt="Khinkali και κρασί"><img src="img/adjar.jpg" alt="Adjaruli khachapuri"></div><ul class="ul"><li><b>Khinkali:</b> πιάνεις από το κοτσάνι, δαγκώνεις, ρουφάς τον ζωμό.</li><li><b>Adjaruli khachapuri:</b> βάρκα με τυρί, αυγό και βούτυρο. Μία για δύο.</li><li><b>Mtsvadi, ojakhuri, lobio, kharcho</b> για μετά το χιόνι.</li><li><b>Κρασί από πιθάρι και chacha,</b> ποτέ πριν από board ή τιμόνι.</li><li>Στην Τιφλίδα: Zakhar Zakharich για khinkali, Shavi Lomi για κάτι πιο μοντέρνο.</li></ul></div></details>
+  <details class="acc"><summary><b>Βάλτε το στο κινητό</b>${IC.chev}</summary><div class="acc-b"><ul class="ul"><li><b>Android:</b> Chrome, μενού ⋮, «Εγκατάσταση εφαρμογής».</li><li><b>iPhone:</b> Safari, κουμπί κοινοποίησης, «Προσθήκη στην οθόνη Αφετηρίας».</li><li>Ανοίξτε το μία φορά με internet. Η πλοήγηση στο Google Maps θέλει σήμα: κατεβάστε offline χάρτες.</li></ul><button class="tog" id="inst" hidden>${IC.plus}Εγκατάσταση τώρα</button></div></details>
+  <details class="acc"><summary><b>Πηγές και φωτογραφίες</b>${IC.chev}</summary><div class="acc-b"><p class="fine">Φωτογραφίες Wikimedia Commons (CC0, CC BY, CC BY-SA), περικομμένες: Alexey Okhrimenko, Vyacheslav Argenberg, Dmitry A. Mottl, Peyman Zehtab Fard, Reda Kerbush, Marcin Konsek, Abramia Giorgi, Bernard Gagnon, Levan Gokadze, Андрей Бобровский, Skyatlantid, Rudolph A. Furtado, Daviti Zhorzholiani, Eugene Krasnaok. Οι περισσότερες είναι καλοκαιρινές.</p><p class="fine">Τιμές από georgianbus.com, smartcase.ge, geo-lander.com, sundanceski.ge, gudauri.com, skyatlantida.com, georgiaparagliding.com, bord.ge, mfa.gr. Έλεγχος 31/12/2026. Δεν είναι επιβεβαιωμένα: ωράριο λεωφορείων Φεβρουαρίου, τιμή Diamond Bridge, μέρες νυχτερινού σκι, τιμές αυτοκινήτου.</p></div></details></div>`;
 }
-const spotCardFood = (img, t, x) => `<article class="spot"><div class="ph">${imgTag(img, t)}</div><div class="sp-b"><h3>${t}</h3><p>${x}</p></div></article>`;
 
-/* ====== ΦΥΛΛΟ ΛΕΠΤΟΜΕΡΕΙΩΝ ====== */
-function openSheet(html) { $('#sheet-body').innerHTML = html; $('#sheet').hidden = false; document.body.classList.add('lock'); }
-function closeSheet() { $('#sheet').hidden = true; document.body.classList.remove('lock'); }
-
-/* ====== ΔΡΟΜΟΛΟΓΗΣΗ ====== */
+/* ---------- ΔΡΟΜΟΛΟΓΗΣΗ ---------- */
 const ROUTES = { days: viewDays, map: viewMap, extras: viewExtras, cost: viewCost, guide: viewGuide };
-let cur = 'days';
-function render() {
-  const h = (location.hash || '#/days').replace('#/', '');
-  cur = ROUTES[h] ? h : (h.startsWith('day-') ? 'days' : 'days');
-  const keep = window.scrollY;
-  $('#view').innerHTML = ROUTES[cur]();
-  document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', a.dataset.r === cur));
-  window.scrollTo(0, keep);
+let route = 'days';
+function render(keep = true) {
+  const h = (location.hash || '#/days').slice(2);
+  const prev = route; route = ROUTES[h] ? h : 'days';
+  const y = window.scrollY;
+  $('#view').innerHTML = ROUTES[route]();
+  document.querySelectorAll('#nav a').forEach(a => { const on = a.dataset.r === route; a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
+  const n = exOn().length, b = $('#exBadge'); b.hidden = !n; b.textContent = n;
+  window.scrollTo(0, keep && prev === route ? y : 0);
   if (deferred && $('#inst')) $('#inst').hidden = false;
+  if (route === 'days') { const on = $('.dt.on'); if (on) on.scrollIntoView({ inline: 'center', block: 'nearest' }); }
 }
-function go(r) { if (location.hash === '#/' + r) render(); else location.hash = '#/' + r; window.scrollTo(0, 0); }
-window.addEventListener('hashchange', () => { render(); });
+window.addEventListener('hashchange', () => { closeSheet(); render(false); });
+
+function setDay(id, dir) {
+  S.day = id; save(); render(false);
+  const p = $('#dayPane'); if (p && !reduce && dir) p.classList.add(dir > 0 ? 'from-r' : 'from-l');
+}
+function toggleEx(id) {
+  S.ex[id] = !S.ex[id]; save();
+  const e = EXTRAS.find(x => x.id === id);
+  toast(S.ex[id] ? `${IC.check}Μπήκε στο πλάνο: ${dname(e.d)} ${e.tm}` : 'Βγήκε από το πλάνο');
+  render();
+  if (!$('#sheet').hidden && $('#sheet-body .tog[data-ex]')) $('#sheet-body').innerHTML = extraSheet(id);
+}
 
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-spot],[data-ex],[data-reg],[data-close],[data-mode],#inst,.chip');
+  const t = e.target.closest('[data-close],[data-day],[data-item],[data-extra],[data-ex],[data-spot],[data-reg],[data-mode],#sosBtn,#sheetBack,#inst');
   if (!t) return;
-  if (t.dataset.close !== undefined) return closeSheet();
-  if (t.dataset.spot) return openSheet(spotCard(t.dataset.spot));
-  if (t.dataset.reg) { const k = t.dataset.reg; return openSheet(`<h2 class="h">${REG[k].n}</h2>${Object.keys(SPOTS).filter(i => SPOTS[i].r === k).map(spotCard).join('')}`); }
-  if (t.dataset.ex) { S.ex[t.dataset.ex] = !S.ex[t.dataset.ex]; save(); return render(); }
+  if (t.matches('[data-close]')) return closeSheet();
+  if (t.id === 'sheetBack') return back();
+  if (t.id === 'sosBtn') return openSheet(sosSheet());
+  if (t.id === 'inst') return deferred && deferred.prompt();
+  if (t.dataset.day) { const a = DAYS.findIndex(d => d.id === currentDay()), b = DAYS.findIndex(d => d.id === t.dataset.day); return setDay(t.dataset.day, b - a); }
+  if (t.dataset.item) { const [d, i] = t.dataset.item.split(':'); return openSheet(itemSheet(d, +i)); }
+  if (t.dataset.extra) return openSheet(extraSheet(t.dataset.extra));
+  if (t.dataset.ex) return toggleEx(t.dataset.ex);
+  if (t.dataset.spot) return openSheet(spotSheet(t.dataset.spot), true);
+  if (t.dataset.reg) return openSheet(regionSheet(t.dataset.reg));
   if (t.dataset.mode) { S.mode = t.dataset.mode; save(); return render(); }
-  if (t.id === 'inst' && deferred) { deferred.prompt(); return; }
-  if (t.classList.contains('chip')) { e.preventDefault(); const el = document.getElementById(t.getAttribute('href').slice(1)); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
 });
 document.addEventListener('change', e => {
   if (e.target.id === 'outfit') { S.outfit = e.target.checked; save(); render(); }
-  if (e.target.dataset && e.target.dataset.ck) { S.ck[e.target.dataset.ck] = e.target.checked; save(); }
+  if (e.target.dataset.ck) { S.ck[e.target.dataset.ck] = e.target.checked; save(); const det = e.target.closest('details'), all = det.querySelectorAll('input'); det.querySelector('summary .cnt').textContent = [...all].filter(i => i.checked).length + '/' + all.length; }
 });
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') closeSheet();
-  if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset && e.target.dataset.reg) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent('click', { bubbles: true })); }
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('g.pin')) { e.preventDefault(); openSheet(regionSheet(e.target.dataset.reg)); }
 });
 
-/* ====== ΑΝΤΙΣΤΡΟΦΗ ΜΕΤΡΗΣΗ ====== */
+/* σύρσιμο: αλλαγή μέρας και κλείσιμο φύλλου */
+let sx = 0, sy = 0, st = 0;
+$('#view').addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = Date.now(); }, { passive: true });
+$('#view').addEventListener('touchend', e => {
+  if (route !== 'days' || e.target.closest('.strip,.pills')) return;
+  const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+  if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.6 && Date.now() - st < 600) {
+    const i = DAYS.findIndex(d => d.id === currentDay()), j = i + (dx < 0 ? 1 : -1);
+    if (DAYS[j]) setDay(DAYS[j].id, dx < 0 ? 1 : -1);
+  }
+}, { passive: true });
+const card = $('.sheet-card'); let gy0 = null;
+card.addEventListener('touchstart', e => { gy0 = card.scrollTop <= 0 ? e.touches[0].clientY : null; }, { passive: true });
+card.addEventListener('touchmove', e => { if (gy0 == null) return; const d = e.touches[0].clientY - gy0; if (d > 0) card.style.transform = `translateY(${d}px)`; }, { passive: true });
+card.addEventListener('touchend', e => { if (gy0 == null) return; const d = e.changedTouches[0].clientY - gy0; gy0 = null; if (d > 110) closeSheet(); else card.style.transform = ''; });
+
+/* αντίστροφη μέτρηση */
 function tick() {
-  const ms = new Date('2027-02-01T21:45:00+02:00') - Date.now();
-  const el = $('#count');
-  if (ms <= 0) { el.innerHTML = '<b>Καλό ταξίδι!</b>'; return; }
+  const ms = new Date('2027-02-01T21:45:00+02:00') - Date.now(), el = $('#count');
+  if (ms <= 0) { el.textContent = Date.now() < new Date('2027-02-07T12:00:00+02:00').getTime() ? 'Είμαστε εκεί' : 'Καλή επιστροφή'; return; }
   const d = Math.floor(ms / 864e5), h = Math.floor(ms % 864e5 / 36e5);
-  el.innerHTML = `<b>${d}</b> μέρες <b>${h}</b> ώρες`;
+  el.textContent = d ? `σε ${d} μέρες` : `σε ${h} ώρες`;
 }
 tick(); setInterval(tick, 60000);
 
-/* ====== PWA ====== */
+/* PWA */
 let deferred = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; if ($('#inst')) $('#inst').hidden = false; });
 if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 
-if (!location.hash) location.hash = '#/days'; else render();
-render();
+if (!location.hash) history.replaceState(null, '', '#/days');
+render(false);

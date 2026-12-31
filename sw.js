@@ -1,6 +1,6 @@
-const V = 'g27-v1';
+const V = 'g27-v2';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest',
-  'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png',
+  'icons/icon-192.png', 'fonts/commissioner-greek-wght-normal.woff2', 'fonts/commissioner-latin-wght-normal.woff2', 'fonts/commissioner-latin-ext-wght-normal.woff2', 'icons/icon-512.png', 'icons/icon-maskable-512.png',
   ...['adjar','ananuri','bath','bridge','chron','cliff','fall','food','gud_pano','jvari','lift','para1','para2','peaks','piste','sameba','skybike','sveti'].map(n => 'img/' + n + '.jpg')];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== V).map(x => caches.delete(x)))).then(() => self.clients.claim())); });
