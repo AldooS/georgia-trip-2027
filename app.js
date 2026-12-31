@@ -324,7 +324,7 @@ function initMap() {
   if (lmap) { lmap.remove(); lmap = null; }
   lmap = L.map(el, { zoomControl: false, attributionControl: true });
   L.control.zoom({ position: 'bottomright' }).addTo(lmap);
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { maxZoom: 18, subdomains: 'abcd', attribution: '© OpenStreetMap, © CARTO' }).addTo(lmap);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(lmap);
   const route = [LL.kut, LL.bus]; L.polyline(route, { color: '#6f93ad', weight: 4, dashArray: '2 10' }).addTo(lmap);
   L.polyline([LL.bus, LL.chron, LL.jvari, LL.sveti, LL.ananuri, LL.pasanauri, LL.gud], { color: '#d8232a', weight: 4, opacity: .75 }).addTo(lmap);
   L.polyline([LL.gud, LL.ananuri, [41.84, 44.70], LL.bridgeD, [41.70, 44.5], LL.bus], { color: '#e39b1b', weight: 4, dashArray: '10 8', opacity: .85 }).addTo(lmap);

@@ -1,10 +1,10 @@
-const V = 'g27-v3', EXT = 'g27-ext-v3';
+const V = 'g27-v4', EXT = 'g27-ext-v4';
 importScripts('data.js');
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'data.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png',
   'fonts/commissioner-greek-wght-normal.woff2', 'fonts/commissioner-latin-wght-normal.woff2', 'fonts/commissioner-latin-ext-wght-normal.woff2',
   ...['adjar','ananuri','bath','bridge','chron','cliff','fall','food','gud_pano','jvari','lift','para1','para2','peaks','piste','sameba','skybike','sveti'].map(n => 'img/' + n + '.jpg')];
-const EXT_HOSTS = ['upload.wikimedia.org', 'cdnjs.cloudflare.com', 'basemaps.cartocdn.com'];
+const EXT_HOSTS = ['upload.wikimedia.org', 'cdnjs.cloudflare.com', 'tile.openstreetmap.org'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(FILES)).then(() => caches.open(EXT)).then(c =>
     Promise.all(Object.values(PHOTOS).map(p => fetch(p.src, { mode: 'no-cors' }).then(r => c.put(p.src, r)).catch(() => {})))
