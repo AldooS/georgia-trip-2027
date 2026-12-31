@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Γεωργία 2027 · Τιφλίδα και Γκουνταούρι</title>
+<meta name="description" content="Πρόγραμμα ταξιδιού 1–7 Φεβρουαρίου 2027: Τιφλίδα, Γκουνταούρι, snowboard">
+<meta name="theme-color" content="#12263f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Γεωργία 2027">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="logo">⛰</span><div><b>Γεωργία 2027</b><small>1–7 Φεβρουαρίου · Τιφλίδα · Γκουνταούρι</small></div></div>
+  <div id="count" class="count"></div>
+</header>
+<main id="view" tabindex="-1"></main>
+
+<div id="sheet" class="sheet" hidden>
+  <div class="sheet-bg" data-close></div>
+  <div class="sheet-card" role="dialog" aria-modal="true">
+    <button class="sheet-x" data-close aria-label="Κλείσιμο">✕</button>
+    <div id="sheet-body"></div>
+  </div>
+</div>
+
+<footer class="dock">
+  <a class="sos" href="tel:112"><span class="sos-i">🆘</span><span><b>Έκτακτη ανάγκη: 112</b><small>Ασθενοφόρο · αστυνομία · πυροσβεστική · πάτα για κλήση</small></span><span class="sos-go">📞</span></a>
+  <nav class="nav" id="nav">
+    <a href="#/days" data-r="days"><i>🗓</i>Πρόγραμμα</a>
+    <a href="#/map" data-r="map"><i>🗺</i>Χάρτης</a>
+    <a href="#/extras" data-r="extras"><i>🔥</i>Έξτρα</a>
+    <a href="#/cost" data-r="cost"><i>💶</i>Κόστος</a>
+    <a href="#/guide" data-r="guide"><i>📞</i>Οδηγός</a>
+  </nav>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>
