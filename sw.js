@@ -1,25 +1,18 @@
-const V = 'g27-v4', EXT = 'g27-ext-v4';
-importScripts('data.js');
-const FILES = ['./', 'index.html', 'style.css', 'app.js', 'data.js', 'manifest.webmanifest',
-  'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png',
-  'fonts/commissioner-greek-wght-normal.woff2', 'fonts/commissioner-latin-wght-normal.woff2', 'fonts/commissioner-latin-ext-wght-normal.woff2',
-  ...['adjar','ananuri','bath','bridge','chron','cliff','fall','food','gud_pano','jvari','lift','para1','para2','peaks','piste','sameba','skybike','sveti'].map(n => 'img/' + n + '.jpg')];
-const EXT_HOSTS = ['upload.wikimedia.org', 'cdnjs.cloudflare.com', 'tile.openstreetmap.org'];
-self.addEventListener('install', e => {
-  e.waitUntil(caches.open(V).then(c => c.addAll(FILES)).then(() => caches.open(EXT)).then(c =>
-    Promise.all(Object.values(PHOTOS).map(p => fetch(p.src, { mode: 'no-cors' }).then(r => c.put(p.src, r)).catch(() => {})))
-  ).then(() => self.skipWaiting()));
-});
-self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== V && x !== EXT).map(x => caches.delete(x)))).then(() => self.clients.claim())); });
+const V = 'g27-v5', TILES = 'g27-tiles';
+importScripts('data.js?v=5');
+const pics = [...new Set([...Object.values(GAL).flat(), ...Object.values(XPIC), ...DAYS.map(d => d.img), ...STORY.map(s => s.img), 'food', 'adjar', 'piste', 'para1', 'wPowder', 'gud_pano'])];
+const FILES = ['./', 'style.css?v=5', 'app.js?v=5', 'data.js?v=5', 'lib/leaflet.js', 'lib/leaflet.css', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png',
+  ...['greek', 'latin', 'latin-ext'].map(n => `fonts/commissioner-${n}-wght-normal.woff2`), ...pics.map(p => `img/${p}.webp`), ...pics.map(p => `t/${p}.webp`)];
+self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== V && x !== TILES).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   const u = new URL(e.request.url);
-  if (u.origin === location.origin) {
-    e.respondWith(caches.match(e.request, { ignoreSearch: true }).then(hit => {
-      const net = fetch(e.request).then(r => { if (r.ok) { const cp = r.clone(); caches.open(V).then(c => c.put(e.request, cp)); } return r; }).catch(() => hit || caches.match('index.html'));
-      return hit || net;
-    }));
-  } else if (EXT_HOSTS.some(h => u.hostname.endsWith(h))) {
-    e.respondWith(caches.open(EXT).then(c => c.match(e.request).then(hit => hit || fetch(e.request).then(r => { if (r.ok || r.type === 'opaque') c.put(e.request, r.clone()); return r; }))));
-  }
+  if (u.hostname === 'tile.openstreetmap.org') return e.respondWith(caches.open(TILES).then(c => c.match(e.request).then(h => h || fetch(e.request).then(r => { c.put(e.request, r.clone()); return r; }))));
+  if (u.origin !== location.origin) return;
+  if (e.request.mode === 'navigate') return e.respondWith(new Promise(res => {
+    const old = () => caches.match('./', { cacheName: V }), t = setTimeout(() => old().then(h => h && res(h)), 2500);
+    fetch(e.request).then(r => { clearTimeout(t); if (r.ok) { const cp = r.clone(); caches.open(V).then(c => c.put('./', cp)); } res(r); }).catch(() => { clearTimeout(t); old().then(h => res(h || Response.error())); });
+  }));
+  e.respondWith(caches.match(e.request).then(h => h || fetch(e.request).then(r => { if (r.ok) { const cp = r.clone(); caches.open(V).then(c => c.put(e.request, cp)); } return r; })));
 });

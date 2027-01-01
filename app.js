@@ -1,497 +1,494 @@
 'use strict';
-const RATE = 2.8; // GEL ανά €
-const $ = (s, r = document) => r.querySelector(s);
-const enc = encodeURIComponent;
+/* ============ ΒΟΗΘΗΤΙΚΑ ============ */
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const enc = encodeURIComponent, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const eur = g => Math.round(g / RATE);
 const money = (g, est) => g == null ? 'Ρωτήστε τιμή' : g ? `${est ? '~' : ''}${Math.round(g)} GEL <i>~${eur(g)} €</i>` : 'Δωρεάν';
+const eurTag = e => e.g == null ? 'Ρωτήστε τιμή' : e.g ? `~${eur(e.g)} €` : 'Δωρεάν';
 const mapOpen = q => `https://www.google.com/maps/search/?api=1&query=${enc(q)}`;
 const mapDir = q => `https://www.google.com/maps/dir/?api=1&destination=${enc(q)}&travelmode=driving`;
-const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const big = k => `img/${k}.webp`, small = k => `t/${k}.webp`;
+const pi = (k, f) => `src="${f(k)}" data-p="${k}"`;
+const dname = id => DAYOF[id].d.split(' ')[0];
+const tmLabel = t => t === '23:59' ? 'μετά τα μεσάνυχτα' : t;
+const buzz = n => { try { navigator.vibrate && navigator.vibrate(n || 8); } catch (e) {} };
+const CATC = { extreme: '#d8232a', night: '#6a45c9', chill: '#1f7a63', food: '#b96a00' };
+const CATI = { extreme: 'flame', night: 'moon', chill: 'sun', food: 'food' };
+const exPic = e => XPIC[e.id] || (GAL[e.s] || ['wUns'])[0];
+const isNight = e => ['oldmonkey', 'snowtime', 'blackdog', 'canudos'].includes(e.id);
+const spotIcon = id => SPOTS[id].ic || (EXTRAS.find(e => e.s === id) ? CATI[EXTRAS.find(e => e.s === id).cat] : 'pin');
 
-/* ---------- ΣΗΜΕΙΑ ---------- */
-const SPOTS = {
-  kut: { n: 'Αεροδρόμιο Κουταΐσι', r: 'KUT', q: 'Kutaisi International Airport', ic: 'plane',
-    t: 'Μικρό αεροδρόμιο, 3,5–4 ώρες από την Τιφλίδα. Το λεωφορείο περιμένει έξω από την έξοδο αφίξεων.',
-    tips: ['Η ώρα της Γεωργίας είναι 2 ώρες μπροστά από την Ελλάδα.', 'ATM και ανταλλακτήριο στην αίθουσα αφίξεων: πάρτε λίγα GEL για τα πρώτα έξοδα.', 'Για την πτήση της Κυριακής 06:55 φτάστε από τις 03:30.', 'Στην επιστροφή περνάτε υποχρεωτικά από το γκισέ check-in για χάρτινη κάρτα επιβίβασης, ακόμα κι αν κάνατε online check-in.'] },
-  bus: { n: 'Λεωφορείο Georgian Bus', r: 'TBS', q: 'Station Square Tbilisi', ic: 'bus', g: 30,
-    t: 'Αεροδρόμιο Κουταΐσι ↔ Station Square Τιφλίδας. Περίπου 4 ώρες, με μία βαλίτσα και ένα backpack μέσα στην τιμή.',
-    tips: ['Κλείστε online και για τις δύο διαδρομές μόλις ανέβουν τα δρομολόγια Φεβρουαρίου.', 'Το 23:00 της επιστροφής υπήρχε τον Δεκέμβριο: επιβεβαιώστε ότι ισχύει και τον Φεβρουάριο.', 'Η στάση στην Τιφλίδα είναι στην πλευρά της οδού Tsotne Dadiani.', 'Εφεδρεία: Omnibus Express από Ortachala, 23:40 και 00:30.'],
-    phone: '+995322806060', site: 'https://georgianbus.com/en/schedule' },
-  locker: { n: 'Locker Smartcase', r: 'TBS', q: 'Smartcase luggage storage Liberty Square Tbilisi', ic: 'bag', g: 20,
-    t: 'Liberty Square 4, στο κέντρο. Ανοιχτό 24 ώρες, 20 GEL για 8 ώρες.',
-    tips: ['Η θήκη είναι 49 × 28 × 70 cm: μετρήστε τις βαλίτσες των 20 κιλών πριν φύγετε.', 'Αν δεν χωράνε, το Bounce έχει σημεία στο κέντρο από 3,50 € τη μέρα (ελέγξτε ώρες).'],
-    phone: '+995599473232', site: 'https://smartcase.ge/' },
-  old: { n: 'Παλιά Τιφλίδα', r: 'TBS', q: 'Abanotubani Tbilisi', img: 'cliff',
-    t: 'Ξύλινα μπαλκόνια πάνω στον βράχο, οι τρούλοι των λουτρών, στενά σοκάκια που ανεβαίνουν στο φρούριο Ναρικάλα.',
-    tips: ['Το πρωί είναι άδεια και έχει το καλύτερο φως για φωτογραφίες.', 'Αποφύγετε τα εστιατόρια της οδού Shardeni: ακριβά και τουριστικά.', 'Το τελεφερίκ στη Ναρικάλα ξεκινάει από το πάρκο Rike, δίπλα στη Γέφυρα της Ειρήνης.'] },
-  peace: { n: 'Γέφυρα της Ειρήνης', r: 'TBS', q: 'Bridge of Peace Tbilisi', img: 'bridge',
-    t: 'Γυάλινη πεζογέφυρα πάνω από τον Κούρα, ανάμεσα στην Παλιά Πόλη και το πάρκο Rike.',
-    tips: ['Το βράδυ ανάβουν χιλιάδες LED: αξίζει και δεύτερη φορά το Σάββατο.', 'Για φωτογραφία με τη γέφυρα και την Παλιά Πόλη, σταθείτε στην όχθη του πάρκου Rike.'] },
-  car: { n: 'Αυτοκίνητο 4x4 (Geolander)', r: 'TBS', q: 'Geolander car rental Tbilisi', ic: 'car',
-    t: 'Subaru Forester ή Mitsubishi Outlander 4x4 από 20–29 € τη μέρα, χειμερινά λάστιχα μέσα στην τιμή.',
-    tips: ['Ζητήστε γραπτά: χώρο για 4 βαλίτσες των 20 κιλών, αλυσίδες, άδεια για Γκουνταούρι και Τσάλκα.', 'Κανονίστε παράδοση Σάββατο βράδυ, όσο πιο αργά γίνεται.', 'Φωτογραφίστε το αυτοκίνητο γύρω-γύρω πριν φύγετε.', 'Μηδέν αλκοόλ για όποιον οδηγεί.'],
-    site: 'https://geo-lander.com/' },
-  sameba: { n: 'Καθεδρικός Αγίας Τριάδας', r: 'TBS', q: 'Holy Trinity Cathedral of Tbilisi Sameba', img: 'sameba',
-    t: 'Ο μεγαλύτερος ναός της Γεωργίας, σε λόφο πάνω από την πόλη. Τον λένε Sameba.',
-    tips: ['Μακρύ παντελόνι για όλους. Οι γυναίκες καλύπτουν το κεφάλι (υπάρχουν μαντίλια στην είσοδο).', 'Πάρκινγκ ακριβώς έξω από τον περίβολο.'] },
-  chron: { n: 'Chronicle of Georgia', r: 'TBS', q: 'Chronicle of Georgia monument Tbilisi', img: 'chron',
-    t: 'Τεράστιοι πέτρινοι πύργοι με ανάγλυφα από τη γεωργιανή ιστορία, με θέα στη Θάλασσα της Τιφλίδας.',
-    tips: ['Είναι 20 λεπτά έξω από το κέντρο: μόνο με αυτοκίνητο.', 'Δωρεάν και πάντα ανοιχτό.', 'Φυσάει πολύ, έχετε ζεστά ρούχα πρόχειρα.'] },
-  sulfur: { n: 'Θειούχα λουτρά Chreli Abano', r: 'TBS', q: 'Chreli Abano Tbilisi', img: 'bath',
-    t: 'Ιδιωτικό δωμάτιο με ζεστό θειούχο νερό για όλη την παρέα, 130–200 GEL την ώρα.',
-    tips: ['Κλείστε από πριν με τηλέφωνο, ειδικά για Σάββατο βράδυ.', 'Μαγιό και σαγιονάρες μαζί σας. Πετσέτες δίνουν.', 'Το νερό μυρίζει θειάφι: είναι φυσιολογικό.'],
-    phone: '+995322930093' },
-  jvari: { n: 'Μονή Τζβάρι', r: 'MTS', q: 'Jvari Monastery Mtskheta', img: 'jvari',
-    t: 'Εκκλησία του 6ου αιώνα πάνω σε λόφο, με θέα στη συμβολή δύο ποταμών και στη Μτσχέτα.',
-    tips: ['Μισή ώρα αρκεί.', 'Ο δρόμος ανεβαίνει ως την πόρτα, με πάρκινγκ.', 'Ίδιοι κανόνες ντυσίματος με τη Sameba.'] },
-  sveti: { n: 'Καθεδρικός Svetitskhoveli', r: 'MTS', q: 'Svetitskhoveli Cathedral Mtskheta', img: 'sveti',
-    t: 'Μνημείο UNESCO στην παλιά πρωτεύουσα Μτσχέτα, με πεζόδρομο από καφέ και ταβέρνες γύρω.',
-    tips: ['Φάτε εδώ πριν τον δρόμο για το βουνό: khinkali και khachapuri.', 'Από εδώ ως το Γκουνταούρι είναι περίπου 2 ώρες.'] },
-  ananuri: { n: 'Φρούριο Ανανούρι', r: 'ANA', q: 'Ananuri Fortress', img: 'ananuri',
-    t: 'Φρούριο με δύο εκκλησίες πάνω από τη λίμνη Zhinvali, ακριβώς στον δρόμο για το Γκουνταούρι.',
-    tips: ['Δωρεάν στάση 20–30 λεπτών.', 'Αξίζει μόνο με φως: αν περάσει η ώρα, κρατήστε το για το Σάββατο (Plan B).'] },
-  gud: { n: 'Χιονοδρομικό Γκουνταούρι', r: 'GUD', q: 'Gudauri Ski Resort', img: 'gud_pano', g: 305,
-    t: 'Στα 2.200–3.300 μέτρα, με πλατιές πίστες και πολύ off-piste. Τριήμερη κάρτα 305 GEL (2026/27).',
-    tips: ['Η τριήμερη βγαίνει φθηνότερη από 3 ημερήσιες (3 × 120 = 360 GEL).', 'Το πρωί η ορατότητα είναι συνήθως καλύτερη, το απόγευμα σηκώνει αέρα.', 'Δυνατός ήλιος στο υψόμετρο: αντηλιακό και μάσκα και με συννεφιά.', 'Αν κλείσουν τα πάνω λιφτ από αέρα, οι χαμηλές πίστες μένουν συνήθως ανοιχτές.'],
-    site: 'https://gudauri.com/' },
-  rent: { n: 'Εξοπλισμός Sundance', r: 'GUD', q: 'Sundance Ski Rental Gudauri', img: 'piste', imgNote: 'Ενδεικτική φωτογραφία',
-    t: 'Redco Loft 2, New Gudauri. Snowboard και μπότες 70 GEL τη μέρα. Μπουφάν, παντελόνι, μάσκα 10 GEL το καθένα.',
-    tips: ['Στείλτε WhatsApp από πριν με νούμερο παπουτσιού, ύψος και βάρος.', 'Περάστε το βράδυ της Τρίτης, ώστε την Τετάρτη να ανεβείτε κατευθείαν.', 'Φθηνότερη εναλλακτική: Gudauri School, 65 GEL board και μπότες.'],
-    phone: '+995599364647', site: 'https://sundanceski.ge/' },
-  spa: { n: 'GoodAura Spa', r: 'GUD', q: 'GoodAura Spa Gudauri', img: 'peaks', imgNote: 'Ενδεικτική φωτογραφία',
-    t: 'Ιδιωτικός χώρος με jacuzzi και σάουνα για 4–7 άτομα, 400 GEL την ώρα.',
-    tips: ['Μοιρασμένο σε 4 βγαίνει 100 GEL ο καθένας.', 'Κλείστε 1–2 μέρες πριν.', 'Χωρίς αλκοόλ πριν από τη σάουνα.'] },
-  para: { n: 'Paragliding', r: 'GUD', q: 'Gudauri paragliding', img: 'para2',
-    t: 'Tandem πτήση με πιστοποιημένο πιλότο πάνω από τις πίστες και το φαράγγι. Από 349 GEL, συν 40 GEL το λιφτ.',
-    tips: ['Πετάνε μόνο με ήπιο άνεμο: κλείστε για Πέμπτη και κρατήστε Τετάρτη ή Παρασκευή εφεδρεία.', 'Βίντεο από GoPro συνήθως κοστίζει έξτρα.', 'Η ασφάλειά σας πρέπει να γράφει ρητά paragliding.'],
-    phone: '+995597699922', site: 'https://georgiaparagliding.com/paragliding-gudauri/' },
-  snow: { n: 'Snowmobile', r: 'GUD', q: 'Gudauri snowmobile', img: 'lift', imgNote: 'Ενδεικτική φωτογραφία',
-    t: 'Τιμή ανά μηχάνημα με δύο άτομα (έως 130 κιλά μαζί). Σύντομη βόλτα 149 GEL, διαδρομή 6 km 299 GEL.',
-    tips: ['Δύο μηχανήματα για την παρέα των 4.', 'Δίπλωμα αυτοκινήτου μαζί σας.', 'Καλύτερα το απόγευμα, μετά το board.'],
-    phone: '+995597699922', site: 'https://skyatlantida.com/snowmobiling-in-gudauri/' },
-  free: { n: 'Freeride με οδηγό', r: 'GUD', q: 'Gudauri freeride guide', img: 'para1', imgNote: 'Ενδεικτική φωτογραφία',
-    t: 'Βουνό εκτός πίστας με τοπικό οδηγό, συνήθως στην κοιλάδα Kobi. Από 220 GEL το άτομο.',
-    tips: ['Ο οδηγός δίνει εξοπλισμό χιονοστιβάδας (beacon, φτυάρι, sonda).', 'Ζητήστε τιμή για παρέα 4: βγαίνει φθηνότερα.', 'Η ασφάλεια πρέπει να καλύπτει εκτός πίστας.'],
-    site: 'https://bord.ge/en/activity/freeride-kobi-valley.html' },
-  bridgeD: { n: 'Diamond Bridge', r: 'DASH', q: 'Diamond Bridge Dashbashi Tsalka', img: 'skybike', imgNote: 'Το sky bike, με τη γέφυρα πίσω',
-    t: 'Γυάλινη γέφυρα 240 μέτρων, 280 μέτρα πάνω από το φαράγγι Dashbashi. Είσοδος 59–79 GEL (οι πηγές διαφωνούν).',
-    tips: ['Ανοίγει 10:00.', 'Κλείνει με χιόνι, δυνατή βροχή ή ομίχλη: μάθετε αν είναι ανοιχτό πριν φύγετε από το Γκουνταούρι.', 'Αν είναι κλειστό, πάτε στο Plan B (Ανανούρι, Μτσχέτα, Τιφλίδα).'] },
-  stg: { n: 'Άγιος Γεώργιος Dashbashi', r: 'DASH', q: 'Dashbashi Tsalka St George church', ic: 'church',
-    t: 'Πέτρινη εκκλησία του 10ου αιώνα στην άκρη του φαραγγιού, με την καλύτερη θέα στη γέφυρα.',
-    tips: ['Περίπου 1 km με τα πόδια από την πύλη της γέφυρας.', 'Μπότες με καλό πάτημα: το μονοπάτι παγώνει.'] },
-  fall: { n: 'Καταρράκτης Bestasheni', r: 'DASH', q: 'Bestasheni waterfall Tsalka', img: 'fall', imgNote: 'Ενδεικτική φωτογραφία',
-    t: 'Μικρός καταρράκτης κοντά στην Τσάλκα, που τον χειμώνα συχνά παγώνει.',
-    tips: ['Ρωτήστε στην είσοδο της γέφυρας αν ο δρόμος είναι καθαρός.', 'Αν αργήσετε, παραλείψτε τον: το λεωφορείο των 23:00 έχει προτεραιότητα.'] }
-};
-const REG = {
-  KUT: { n: 'Κουταΐσι', lat: 42.18, lon: 42.48 },
-  TBS: { n: 'Τιφλίδα', lat: 41.715, lon: 44.83 },
-  MTS: { n: 'Μτσχέτα', lat: 41.84, lon: 44.73 },
-  ANA: { n: 'Ανανούρι', lat: 42.16, lon: 44.70 },
-  GUD: { n: 'Γκουνταούρι', lat: 42.48, lon: 44.49 },
-  DASH: { n: 'Dashbashi', lat: 41.59, lon: 44.09 }
-};
-
-/* ---------- ΠΡΟΓΡΑΜΜΑ ---------- */
-const DAYS = [
-  { id: 'mon', s: 'Δε', num: 1, d: 'Δευτέρα 1 Φεβρουαρίου', t: 'Πτήση για Γεωργία', img: 'gud_pano', tz: '+02:00', date: '2027-02-01', items: [
-    { tm: '19:00', t: 'Αεροδρόμιο Θεσσαλονίκης', x: 'Check-in Wizz Air.', tips: ['Μία βαλίτσα 20 κιλών και ένα backpack ο καθένας.', 'Κράνος και γάντια στο backpack, για να μην πιάνουν βάρος.', 'Ταυτότητα νέου τύπου και ασφάλεια (στα αγγλικά) στο κινητό.'] },
-    { tm: '21:45', t: 'Πτήση SKG → KUT', x: 'Άφιξη 02:20 ώρα Γεωργίας.', tips: ['Κοιμηθείτε στην πτήση: η Τρίτη είναι μεγάλη μέρα.'] }
-  ]},
-  { id: 'tue', s: 'Τρ', num: 2, d: 'Τρίτη 2 Φεβρουαρίου', t: 'Τιφλίδα και δρόμος για το βουνό', img: 'cliff', tz: '+04:00', date: '2027-02-02', items: [
-    { tm: '02:20', t: 'Προσγείωση στο Κουταΐσι', s: 'kut' },
-    { tm: '03:00', t: 'Λεωφορείο για Τιφλίδα', s: 'bus', x: 'Περίπου 4 ώρες. Ύπνος.' },
-    { tm: '07:00', t: 'Βαλίτσες στο locker', s: 'locker', x: 'Περπατάτε ελεύθεροι για λίγες ώρες.' },
-    { tm: '08:00', t: 'Βόλτα στην Παλιά Τιφλίδα', s: 'old', x: 'Καφές, πρωινό και φωτογραφίες.' },
-    { tm: '09:30', t: 'Γέφυρα της Ειρήνης', s: 'peace' },
-    { tm: '10:30', t: 'Βαλίτσες και αυτοκίνητο', s: 'car', x: 'Από εδώ και πέρα όλα με αμάξι.' },
-    { tm: '11:15', t: 'Sameba', s: 'sameba' },
-    { tm: '12:15', t: 'Chronicle of Georgia', s: 'chron' },
-    { tm: '13:30', t: 'Μονή Τζβάρι', s: 'jvari' },
-    { tm: '14:15', t: 'Svetitskhoveli και φαγητό', s: 'sveti' },
-    { tm: '15:30', t: 'Δρόμος για Γκουνταούρι', s: 'gud', x: 'Περίπου 2 ώρες.', tips: ['Οδηγεί ο πιο ξεκούραστος, οι υπόλοιποι κοιμούνται.', 'Ελέγξτε τον δρόμο στο georoad.gov.ge πριν ξεκινήσετε.', 'Βάλτε βενζίνη στην Τιφλίδα ή στη Μτσχέτα.'] },
-    { tm: '17:45', t: 'Κατάλυμα και εξοπλισμός', s: 'rent', x: 'Πάρτε τα boards από απόψε.' }
-  ]},
-  { id: 'wed', s: 'Τε', num: 3, d: 'Τετάρτη 3 Φεβρουαρίου', t: 'Snowboard, μέρα 1', img: 'piste', tz: '+04:00', date: '2027-02-03', items: [
-    { tm: '09:30', t: 'Κάρτα λιφτ', s: 'gud', x: 'Πάρτε την τριήμερη.' },
-    { tm: '10:00', t: 'Snowboard', s: 'gud', x: 'Ζέσταμα σε εύκολες πίστες, μετά ό,τι θέλει η παρέα.' },
-    { tm: '17:00', t: 'Ξεκούραση και δείπνο', x: 'Πίσω στο κατάλυμα.' }
-  ]},
-  { id: 'thu', s: 'Πε', num: 4, d: 'Πέμπτη 4 Φεβρουαρίου', t: 'Snowboard, μέρα 2', img: 'peaks', tz: '+04:00', date: '2027-02-04', items: [
-    { tm: '10:00', t: 'Snowboard', s: 'gud', x: 'Η μέρα με τα περισσότερα περιθώρια για έξτρα.' },
-    { tm: '17:00', t: 'Ξεκούραση και δείπνο', x: 'Πίσω στο κατάλυμα.' }
-  ]},
-  { id: 'fri', s: 'Πα', num: 5, d: 'Παρασκευή 5 Φεβρουαρίου', t: 'Snowboard, μέρα 3', img: 'lift', tz: '+04:00', date: '2027-02-05', items: [
-    { tm: '10:00', t: 'Snowboard', s: 'gud', x: 'Τελευταία μέρα στο βουνό.' },
-    { tm: '17:00', t: 'Επιστροφή εξοπλισμού', s: 'rent', x: 'Φορτώστε το αυτοκίνητο από απόψε.', tips: ['Το Σάββατο φεύγετε 06:00: έτοιμες βαλίτσες και ξυπνητήρια από το βράδυ.'] }
-  ]},
-  { id: 'sat', s: 'Σα', num: 6, d: 'Σάββατο 6 Φεβρουαρίου', t: 'Diamond Bridge και αντίο', img: 'skybike', tz: '+04:00', date: '2027-02-06', items: [
-    { tm: '06:00', t: 'Αναχώρηση από Γκουνταούρι', x: 'Περίπου 4–4,5 ώρες ως το Dashbashi.', tips: ['Ελέγξτε τον δρόμο στο georoad.gov.ge.', 'Νωρίς το πρωί έχει πάγο: αργά και με αλυσίδες αν χρειαστεί.', 'Πριν φύγετε, μάθετε αν η γέφυρα είναι ανοιχτή.'] },
-    { tm: '10:30', t: 'Diamond Bridge', s: 'bridgeD' },
-    { tm: '12:00', t: 'Άγιος Γεώργιος', s: 'stg' },
-    { tm: '13:00', t: 'Καταρράκτης και φαγητό', s: 'fall' },
-    { tm: '15:30', t: 'Δρόμος για Τιφλίδα', x: 'Περίπου 2 ώρες.' },
-    { tm: '18:30', t: 'Παράδοση αυτοκινήτου', s: 'car', x: 'Βαλίτσες στο locker για λίγες ώρες.' },
-    { tm: '19:30', t: 'Τελευταίο δείπνο', s: 'peace', x: 'Γέφυρα με φώτα και τραπέζι.' },
-    { tm: '22:15', t: 'Στάση λεωφορείου', s: 'bus', x: '45 λεπτά νωρίτερα, με τις βαλίτσες.' },
-    { tm: '23:00', t: 'Λεωφορείο για αεροδρόμιο', s: 'kut', x: 'Άφιξη περίπου 03:00.' }
-  ]},
-  { id: 'sun', s: 'Κυ', num: 7, d: 'Κυριακή 7 Φεβρουαρίου', t: 'Επιστροφή', img: 'adjar', tz: '+04:00', date: '2027-02-07', items: [
-    { tm: '06:55', t: 'Πτήση KUT → SKG', s: 'kut' },
-    { tm: '09:45', t: 'Θεσσαλονίκη', x: 'Προσγείωση 07:45 ώρα Ελλάδας.' }
-  ]}
-];
-
-Object.assign(SPOTS, NEW_SPOTS);
-const EXTRAS = EXTRAS_V3;
-const DAYOF = Object.fromEntries(DAYS.map(d => [d.id, d]));
-
-const COSTS = [
-  { n: 'Λεωφορείο, πηγαινέλα', v: 60, c: 60, x: '30 GEL κάθε διαδρομή' },
-  { n: 'Locker', v: 40, c: 20, x: 'Οικονομικό: μόνο την Τρίτη' },
-  { n: 'Αυτοκίνητο 4x4, 5 μέρες', v: 140, c: 88, x: 'Μερίδιο στα 4, εκτίμηση 40 ή 25 € τη μέρα' },
-  { n: 'Βενζίνη', v: 58, c: 58, x: 'Μερίδιο, εκτίμηση για 700 km' },
-  { n: 'Κάρτα λιφτ, 3 μέρες', v: 305, c: 305, x: 'Τιμή 2026/27' },
-  { n: 'Board και μπότες, 3 μέρες', v: 210, c: 195, x: 'Sundance 70 ή Gudauri School 65 τη μέρα' },
-  { n: 'Φαγητό και καφέδες', v: 350, c: 250, x: 'Εκτίμηση 70 ή 50 GEL τη μέρα' },
-  { n: 'Diamond Bridge', v: 79, c: 59, x: 'Οι πηγές λένε 59 ή 79' }
-];
-const OUTFIT = { n: 'Μπουφάν, παντελόνι, μάσκα', v: 90 };
-
-const PHONES = [
-  ['Έκτακτη ανάγκη', 'Ασθενοφόρο, αστυνομία, πυροσβεστική', '112', 'sos'],
-  ['Πρεσβεία Ελλάδας, Τιφλίδα', 'Και εκτός ωραρίου για έκτακτα', '+995322914970', ''],
-  ['Προξενείο Ελλάδας', 'Χαμένο διαβατήριο, νομικά', '+995322938981', ''],
-  ['Οδική κατάσταση', 'Ανοιχτοί και κλειστοί δρόμοι', '+995322313076', ''],
-  ['Georgian Bus', 'Λεωφορείο αεροδρομίου', '+995322806060', ''],
-  ['Smartcase', 'Locker', '+995599473232', ''],
-  ['Sundance', 'Εξοπλισμός, και WhatsApp', '+995599364647', ''],
-  ['SkyAtlantida', 'Paragliding και snowmobile', '+995597699922', ''],
-  ['Chreli Abano', 'Θειούχα λουτρά', '+995322930093', '']
-];
-const CHECK = [
-  ['Έγγραφα', ['Ταυτότητα νέου τύπου σε ισχύ (η παλιά μπλε δεν ισχύει πια για ταξίδια)', 'Ασφάλεια υγείας και ατυχήματος στα αγγλικά', 'Δίπλωμα οδήγησης, ιδανικά και διεθνές', 'Κάρτα και 150–200 GEL μετρητά']],
-  ['Βαλίτσα', ['Κράνος και γάντια', 'Ισοθερμικά, fleece, χοντρές κάλτσες', 'Γυαλιά ηλίου και αντηλιακό', 'Μαγιό, σαγιονάρες', 'Μακρύ παντελόνι για τις εκκλησίες', 'Powerbank και καλώδιο αυτοκινήτου']],
-  ['Πριν φύγουμε', ['Ασφάλεια που γράφει snowboard εκτός πίστας, paragliding, snowmobile', 'Αυτοκίνητο 4x4 κλεισμένο', 'Εισιτήρια λεωφορείου και για τις δύο διαδρομές', 'Ψηφοφορία για τα έξτρα', 'Offline χάρτες Google για Τιφλίδα και Γκουνταούρι', 'eSIM ή roaming']]
-];
-
-/* ---------- ΚΑΤΑΣΤΑΣΗ ---------- */
-let S = { ex: {}, mode: 'normal', outfit: false, ck: {}, day: null };
+/* ============ ΚΑΤΑΣΤΑΣΗ ============ */
+let S = { ex: {}, mode: 'normal', outfit: false, ck: {}, day: null, mapset: 'all', seen: {} };
 try { Object.assign(S, JSON.parse(localStorage.getItem('g27') || '{}')); } catch (e) {}
+if (!MAPSETS[S.mapset]) S.mapset = 'all';
 const save = () => { try { localStorage.setItem('g27', JSON.stringify(S)); } catch (e) {} };
 const exOn = () => EXTRAS.filter(e => S.ex[e.id]);
-const dname = id => DAYOF[id].d.split(' ')[0];
-
-/* ---------- ΕΙΚΟΝΙΔΙΑ ---------- */
-const IC = {
-  nav: '<svg viewBox="0 0 24 24"><path d="M12 2.5 19 20l-7-3.5L5 20 12 2.5Z"/></svg>',
-  pin: '<svg viewBox="0 0 24 24"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 1 1 13 0c0 5-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.3"/></svg>',
-  call: '<svg viewBox="0 0 24 24"><path d="M5 4h3.5l1.7 4.3-2.2 1.4a11 11 0 0 0 6.3 6.3l1.4-2.2L20 15.5V19a1.5 1.5 0 0 1-1.6 1.5C10.9 20 4 13.1 3.5 5.6A1.5 1.5 0 0 1 5 4Z"/></svg>',
-  web: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.4 3.6 5.2 3.6 8.5s-1.1 6.1-3.6 8.5c-2.5-2.4-3.6-5.2-3.6-8.5S9.5 5.9 12 3.5Z"/></svg>',
-  chev: '<svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg>',
-  plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
-  check: '<svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
-  plane: '<svg viewBox="0 0 24 24"><path d="M10.5 3.5c0-.8.7-1.5 1.5-1.5s1.5.7 1.5 1.5V9l7.5 4.5V16l-7.5-2.3V18l2.5 2v1.5L12 20.5l-4 1V20l2.5-2v-4.3L3 16v-2.5L10.5 9V3.5Z"/></svg>',
-  bus: '<svg viewBox="0 0 24 24"><rect x="4.5" y="3" width="15" height="15" rx="3"/><path d="M4.5 11h15M8 18v2.5M16 18v2.5"/></svg>',
-  bag: '<svg viewBox="0 0 24 24"><rect x="5" y="7" width="14" height="13" rx="2.5"/><path d="M9 7V4.5h6V7M9 11v5M15 11v5"/></svg>',
-  car: '<svg viewBox="0 0 24 24"><path d="M4 16.5V12l2-5h12l2 5v4.5H4Z"/><path d="M4 12h16"/><circle cx="7.5" cy="16.5" r="1.8"/><circle cx="16.5" cy="16.5" r="1.8"/></svg>',
-  church: '<svg viewBox="0 0 24 24"><path d="M12 2v4M10 4h4M6 21V11l6-5 6 5v10M10 21v-5h4v5M3 21h18"/></svg>',
-  music: '<svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>',
-  moon: '<svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/></svg>',
-  cam: '<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="3"/><circle cx="12" cy="13" r="3.5"/><path d="M8.5 6 10 3.5h4L15.5 6"/></svg>',
-  bed: '<svg viewBox="0 0 24 24"><path d="M3 18V7M3 14h18v4M21 14v-2.5a3 3 0 0 0-3-3h-7V14"/><circle cx="7" cy="11" r="1.8"/></svg>'
-};
-
-/* ---------- ΚΟΜΜΑΤΙΑ ---------- */
-const actions = s => {
-  let h = `<a class="act act-go" target="_blank" rel="noopener" href="${mapDir(s.q)}">${IC.nav}<span>Πλοήγηση</span></a>`;
-  if (s.phone) h += `<a class="act act-call" href="tel:${s.phone}">${IC.call}<span>Κλήση</span></a>`;
-  h += `<a class="act" target="_blank" rel="noopener" href="${mapOpen(s.q)}">${IC.pin}<span>Στον χάρτη</span></a>`;
-  if (s.site) h += `<a class="act" target="_blank" rel="noopener" href="${s.site}">${IC.web}<span>Σελίδα</span></a>`;
-  return `<div class="acts">${h}</div>`;
-};
-function hero(s, id) {
-  const keys = (GAL[id] || (s.img ? [s.img] : [])).filter(Boolean);
-  if (!keys.length) return `<figure class="hero hero-ic">${IC[s.ic] || IC.pin}</figure>`;
-  const slides = keys.map((k, i) => `<div class="slide"><img src="${pic(k)}" alt="" ${i ? 'loading="lazy"' : ''} onerror="this.parentNode.classList.add('noimg')">${PHOTOS[k] ? `<small class="by">© ${PHOTOS[k].by}</small>` : ''}</div>`).join('');
-  return `<figure class="hero"><div class="slides">${slides}</div>${keys.length > 1 ? `<div class="dots">${keys.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : ''}${s.imgNote ? `<figcaption>${s.imgNote}</figcaption>` : ''}</figure>`;
-}
-const photoLinks = (id, s) => { const tag = TAGS[id] || 'georgia', q = enc(s.q);
-  return `<div class="plinks">${IC.cam}<span>Περισσότερες φωτογραφίες:</span><a target="_blank" rel="noopener" href="https://www.instagram.com/explore/tags/${tag}/">Instagram</a><a target="_blank" rel="noopener" href="https://www.pinterest.com/search/pins/?q=${q}">Pinterest</a><a target="_blank" rel="noopener" href="https://www.google.com/search?tbm=isch&q=${q}">Google</a></div>`; };
-const tipsList = arr => arr && arr.length ? `<section class="tips"><h4>Καλό να ξέρεις</h4><ul>${arr.map(t => `<li>${t}</li>`).join('')}</ul></section>` : '';
-
-function spotSheet(id, extra = {}) {
-  const s = SPOTS[id], meta = [];
-  if (extra.when) meta.push(`<div><dt>Πότε</dt><dd>${extra.when}</dd></div>`);
-  const price = 'g' in extra ? extra.g : s.g;
-  if (price !== undefined) meta.push(`<div><dt>${'g' in extra ? 'Ανά άτομο' : 'Τιμή'}</dt><dd>${money(price, extra.est)}</dd></div>`);
-  meta.push(`<div><dt>Περιοχή</dt><dd>${REG[s.r].n}</dd></div>`);
-  const tips = [...(extra.tips || []), ...(s.tips || [])];
-  return `${hero(s, id)}<div class="sh-in"><h2 class="sh-t">${extra.title || s.n}</h2>${extra.x ? `<p class="lead">${extra.x}</p>` : ''}<p>${s.t}</p><dl class="meta">${meta.join('')}</dl>${extra.toggle || ''}${actions(s)}${photoLinks(id, s)}${tipsList(tips)}</div>`;
-}
-function itemSheet(day, i) {
-  const it = DAYOF[day].items[i], when = `${dname(day)}, ${it.tm}`;
-  if (it.s) return spotSheet(it.s, { title: it.t, x: it.x, tips: it.tips, when });
-  const ic = day === 'mon' || day === 'sun' ? IC.plane : day === 'sat' ? IC.car : IC.bed;
-  return `<figure class="hero hero-ic">${ic}</figure><div class="sh-in"><h2 class="sh-t">${it.t}</h2>${it.x ? `<p class="lead">${it.x}</p>` : ''}<dl class="meta"><div><dt>Πότε</dt><dd>${when}</dd></div></dl>${tipsList(it.tips)}</div>`;
-}
-function extraSheet(id) {
-  const e = EXTRAS.find(x => x.id === id), on = !!S.ex[id];
-  const toggle = `<button class="tog ${on ? 'on' : ''}" data-ex="${id}">${on ? IC.check + 'Στο πλάνο, πάτα για αφαίρεση' : IC.plus + 'Προσθήκη στο πλάνο'}</button>`;
-  return spotSheet(e.s, { title: e.n, x: e.x, g: e.g, est: e.est, when: `${dname(e.d)}, ${e.tm}`, toggle });
-}
-function regionSheet(k) {
-  const ids = Object.keys(SPOTS).filter(i => SPOTS[i].r === k);
-  return `<div class="sh-in"><h2 class="sh-t">${REG[k].n}</h2><p class="lead">${ids.length} ${ids.length === 1 ? 'σημείο' : 'σημεία'}. Πάτα για λεπτομέρειες.</p><div class="list">${ids.map(i => { const s = SPOTS[i]; return `<button class="li" data-spot="${i}">${(GAL[i] || [s.img])[0] ? `<img src="${pic((GAL[i] || [s.img])[0])}" alt="" loading="lazy">` : `<span class="li-ic">${IC[s.ic] || IC.pin}</span>`}<span><b>${s.n}</b><small>${s.g != null ? money(s.g) : (EXTRAS.some(e => e.s === i) ? 'Έξτρα ιδέα' : 'Δωρεάν')}</small></span>${IC.chev}</button>`; }).join('')}</div></div>`;
-}
-function sosSheet() {
-  return `<div class="sh-in"><h2 class="sh-t">Έκτακτη ανάγκη</h2><p class="lead">Στη Γεωργία ένας αριθμός για όλα: ασθενοφόρο, αστυνομία, πυροσβεστική. Μιλάνε και αγγλικά.</p>
-  <a class="call112" href="tel:112">${IC.call}<span><b>Κλήση 112</b><small>Πάτα για να καλέσεις τώρα</small></span></a>
-  <div class="list">${PHONES.slice(1, 3).map(p => `<a class="li" href="tel:${p[2]}"><span class="li-ic">${IC.call}</span><span><b>${p[0]}</b><small>${p[1]}</small></span>${IC.chev}</a>`).join('')}</div>
-  ${tipsList(['Πείτε πού είστε: «Gudauri, ski resort» ή τη διεύθυνση του καταλύματος.', 'Τηλεφωνήστε και στην ασφαλιστική σας: ο αριθμός είναι στο συμβόλαιο.', 'Στην πίστα, ειδοποιήστε τον υπάλληλο του πλησιέστερου λιφτ: η ομάδα διάσωσης του χιονοδρομικού φτάνει πιο γρήγορα.'])}</div>`;
-}
-
-/* ---------- ΦΥΛΛΟ ---------- */
-const stack = [];
-function openSheet(html, push = false) {
-  const sh = $('#sheet'), body = $('#sheet-body');
-  if (push && !sh.hidden) stack.push(body.innerHTML); else stack.length = 0;
-  body.innerHTML = html;
-  $('#sheetBack').hidden = !stack.length;
-  if (sh.hidden) { sh.hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => sh.classList.add('open'))); document.body.classList.add('lock'); }
-  $('.sheet-card').scrollTop = 0;
-}
-function closeSheet() {
-  const sh = $('#sheet'); if (sh.hidden) return;
-  sh.classList.remove('open'); document.body.classList.remove('lock'); stack.length = 0;
-  setTimeout(() => { sh.hidden = true; $('.sheet-card').style.transform = ''; }, reduce ? 0 : 260);
-}
-function back() { if (stack.length) { $('#sheet-body').innerHTML = stack.pop(); $('#sheetBack').hidden = !stack.length; } }
-let toastT;
-function toast(msg) { const t = $('#toast'); t.innerHTML = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2600); }
-
-/* ---------- ΟΘΟΝΕΣ ---------- */
-function nextUp() {
-  const now = Date.now(), all = [];
-  DAYS.forEach(d => dayItems(d).forEach(it => all.push({ d, it, at: new Date(`${d.date}T${it.tm}:00${d.tz}`).getTime() })));
-  return all.sort((a, b) => a.at - b.at).find(a => a.at > now);
-}
-function currentDay() {
-  if (S.day && DAYOF[S.day]) return S.day;
-  const n = nextUp();
-  return n && Date.now() > new Date('2027-02-01T00:00:00+02:00').getTime() ? n.d.id : 'mon';
-}
+const atOf = (d, it) => new Date(`${d.date}T${it.tm}:00${it.gr ? '+02:00' : d.tz}`).getTime();
 function dayItems(d) {
-  const base = d.items.map((it, i) => ({ ...it, i }));
-  const ex = exOn().filter(e => e.d === d.id).map(e => ({ tm: e.tm, t: e.n, x: e.x, s: e.s, ex: e.id, g: e.g }));
-  return base.concat(ex).sort((a, b) => a.tm.localeCompare(b.tm));
+  const ex = exOn().filter(e => e.d === d.id).map(e => ({ k: 'ex', tm: e.tm, t: e.n, x: e.x, s: e.s, ex: e.id, g: e.g, cat: e.cat }));
+  return d.items.map((it, i) => ({ ...it, i })).concat(ex).sort((a, b) => atOf(d, a) - atOf(d, b));
 }
-const rowAttr = (d, it) => it.ex ? `data-extra="${it.ex}"` : `data-item="${d}:${it.i}"`;
-function viewDays() {
-  const cur = DAYOF[currentDay()], idx = DAYS.indexOf(cur);
-  const strip = DAYS.map(d => { const n = exOn().filter(e => e.d === d.id).length; return `<button class="dt ${d.id === cur.id ? 'on' : ''}" data-day="${d.id}" aria-pressed="${d.id === cur.id}"><small>${d.s}</small><b>${d.num}</b>${n ? '<i aria-label="έχει έξτρα"></i>' : ''}</button>`; }).join('');
-  const nx = nextUp();
-  const nextCard = nx ? `<button class="next" ${rowAttr(nx.d.id, nx.it)}><span class="next-l"><small>Επόμενο</small><b>${nx.it.t}</b></span><span class="next-r">${dname(nx.d.id)}<br>${nx.it.tm}</span></button>` : '';
-  const sug = EXTRAS.filter(e => e.d === cur.id && !S.ex[e.id]);
-  const heroImg = pic(SPOTS[cur.img] ? SPOTS[cur.img].img : cur.img);
-  return `<div class="strip" role="group" aria-label="Μέρες">${strip}</div>
-  ${nextCard}
-  <section class="day" id="dayPane">
-    <header class="day-h"><img src="${heroImg}" alt=""><div class="day-t"><span class="dnum" aria-hidden="true">${cur.num}</span><span><small>${cur.d}</small><h1>${cur.t}</h1></span></div></header>
-    <ol class="tl">${dayItems(cur).map(it => `<li><button class="row ${it.ex ? 'is-ex' : ''}" ${rowAttr(cur.id, it)}><time>${it.tm}</time><span class="row-b"><b>${it.t}</b>${it.x ? `<small>${it.x}</small>` : ''}${it.ex ? `<em>Έξτρα${it.g == null ? ', ρωτήστε τιμή' : it.g ? `, ~${eur(it.g)} € το άτομο` : ', δωρεάν'}</em>` : ''}</span>${IC.chev}</button></li>`).join('')}</ol>
-    ${sug.length ? `<div class="sug"><h3>Κάτι παραπάνω σήμερα;</h3><div class="pills">${sug.map(e => `<button class="pill" data-extra="${e.id}">${IC.plus}<span>${e.n}</span><small>${e.g == null ? '' : e.g ? '~' + eur(e.g) + ' €' : 'δωρεάν'}</small></button>`).join('')}</div></div>` : ''}
-    <div class="pager">${idx > 0 ? `<button class="pg pg-l" data-day="${DAYS[idx - 1].id}">${IC.chev}<span>${dname(DAYS[idx - 1].id)}</span></button>` : '<span></span>'}${idx < DAYS.length - 1 ? `<button class="pg" data-day="${DAYS[idx + 1].id}"><span>${dname(DAYS[idx + 1].id)}</span>${IC.chev}</button>` : '<span></span>'}</div>
-  </section>
-  <p class="hint">Σύρε αριστερά ή δεξιά για την επόμενη μέρα. Πάτα σε κάθε γραμμή για λεπτομέρειες.</p>`;
+const START = new Date('2027-02-01T19:00:00+02:00').getTime(), END = new Date('2027-02-07T07:45:00+02:00').getTime();
+const during = () => Date.now() >= START && Date.now() < END;
+function nowNext() {
+  const all = DAYS.flatMap(d => dayItems(d).map(it => ({ d, it, at: atOf(d, it) }))).sort((a, b) => a.at - b.at), n = Date.now();
+  return { now: all.filter(a => a.at <= n).pop(), next: all.find(a => a.at > n) };
 }
-const MAPCAT = { plan: ['Πρόγραμμα', '#0e2233'], extreme: ['Extreme', '#d8232a'], night: ['Βράδυ και πάρτι', '#6b3fd1'], chill: ['Χαλαρά και θέα', '#1f8a6b'], food: ['Φαγητό και ποτό', '#d98612'] };
-const AREAS = { all: ['Όλα', [[41.55, 42.4], [42.56, 44.86]]], tbs: ['Τιφλίδα', [[41.684, 44.775], [41.775, 44.822]]], mts: ['Μτσχέτα–Ανανούρι', [[41.83, 44.69], [42.36, 44.75]]], gud: ['Γκουνταούρι', [[42.455, 44.445], [42.535, 44.51]]], dash: ['Dashbashi', [[41.56, 44.07], [41.6, 44.13]]] };
-function spotCat(id) {
-  if (DAYS.some(d => d.items.some(it => it.s === id))) return 'plan';
-  const e = EXTRAS.find(x => x.s === id); return e ? e.cat : 'plan';
+function curDay() {
+  if (S.day && DAYOF[S.day]) return S.day;
+  if (during()) { const { now } = nowNext(); if (now) return now.d.id; }
+  return 'mon';
 }
-function viewMap() {
-  if (!window.L) return viewMapSvg();
-  return `<div class="mapwrap"><div id="lmap"></div>
-  <div class="mapbar">${Object.entries(AREAS).map(([k, v]) => `<button class="mchip ${k === (S.area || 'all') ? 'on' : ''}" data-area="${k}">${v[0]}</button>`).join('')}</div></div>
-  <div class="pad pad-t"><ul class="legend">${Object.values(MAPCAT).map(([n, c]) => `<li><i style="background:${c}"></i>${n}</li>`).join('')}</ul>
-  <p class="sub">Πάτα μια κουκκίδα για φωτογραφίες, τιμή και πλοήγηση. Χωρίς internet ο χάρτης δείχνει απλή μορφή.</p>
-  <div class="list">${Object.keys(REG).map(k => { const n = Object.values(SPOTS).filter(s => s.r === k).length; return `<button class="li" data-reg="${k}"><span class="li-ic">${IC.pin}</span><span><b>${REG[k].n}</b><small>${n} ${n === 1 ? 'σημείο' : 'σημεία'}</small></span>${IC.chev}</button>`; }).join('')}</div></div>`;
+function total() {
+  const ck = S.mode === 'cheap' ? 'c' : 'v';
+  const base = COSTS.reduce((a, c) => a + c[ck], 0), ex = exOn().reduce((a, e) => a + (e.g || 0), 0) + (S.outfit ? OUTFIT.v : 0);
+  return { base, ex, all: base + ex };
 }
-let lmap = null;
-function initMap() {
-  const el = $('#lmap'); if (!el || !window.L) return;
-  if (lmap) { lmap.remove(); lmap = null; }
-  lmap = L.map(el, { zoomControl: false, attributionControl: true });
-  L.control.zoom({ position: 'bottomright' }).addTo(lmap);
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(lmap);
-  const route = [LL.kut, LL.bus]; L.polyline(route, { color: '#6f93ad', weight: 4, dashArray: '2 10' }).addTo(lmap);
-  L.polyline([LL.bus, LL.chron, LL.jvari, LL.sveti, LL.ananuri, LL.pasanauri, LL.gud], { color: '#d8232a', weight: 4, opacity: .75 }).addTo(lmap);
-  L.polyline([LL.gud, LL.ananuri, [41.84, 44.70], LL.bridgeD, [41.70, 44.5], LL.bus], { color: '#e39b1b', weight: 4, dashArray: '10 8', opacity: .85 }).addTo(lmap);
-  Object.keys(SPOTS).forEach(id => {
-    if (!LL[id]) return;
-    const c = MAPCAT[spotCat(id)][1], on = EXTRAS.some(e => e.s === id && S.ex[e.id]);
-    const icon = L.divIcon({ className: 'mk', html: `<span style="background:${c}" class="${on ? 'mk-on' : ''}"></span>`, iconSize: [22, 22], iconAnchor: [11, 11] });
-    L.marker(LL[id], { icon, title: SPOTS[id].n }).addTo(lmap).on('click', () => {
-      const e = EXTRAS.find(x => x.s === id); openSheet(e && !DAYS.some(d => d.items.some(it => it.s === id)) ? extraSheet(e.id) : spotSheet(id));
-    }).bindTooltip(SPOTS[id].n, { direction: 'top', offset: [0, -10] });
+const ckAll = CHECK.flatMap(([, l], g) => l.map((_, i) => g + '-' + i)), ckDone = () => ckAll.filter(k => S.ck[k]).length;
+
+/* ============ ΥΨΟΜΕΤΡΙΚΗ ΓΡΑΜΜΗ ============ */
+const PH = 150, yOf = m => PH - 12 - m / 3280 * (PH - 34);
+const LINE = 'M' + ELEV.map(([x, m]) => `${x} ${yOf(m).toFixed(1)}`).join('L');
+const AREA = LINE + `L700 ${PH + 2}L0 ${PH + 2}Z`;
+function yAt(x) { for (let i = 1; i < ELEV.length; i++) if (x <= ELEV[i][0]) { const [a, m] = ELEV[i - 1], [b, n] = ELEV[i]; return yOf(m + (n - m) * (b === a ? 0 : (x - a) / (b - a))); } return yOf(10); }
+const dayX = id => DAYS.findIndex(d => d.id === id) * 100 + 50;
+let riderX = null;
+function profile(sel, kind) {
+  return `<div class="prof prof-${kind}"><div class="prof-g"><svg viewBox="0 0 700 ${PH}" preserveAspectRatio="none" aria-hidden="true">
+    <path class="p-area" d="${AREA}"/><path class="p-fly" d="M20 ${yOf(10)}Q62 20 104 ${yOf(50)}M655 ${yOf(50)}Q676 20 696 ${yOf(10)}"/>
+    <path class="p-line" d="${LINE}" pathLength="1"/></svg>
+    <i class="rider" data-x="${dayX(sel)}"><u></u></i>
+    ${kind === 'hero' ? '<span class="p-lbl" style="left:18.5%;top:58%">Τιφλίδα<b>450 μ.</b></span><span class="p-lbl" style="left:50%;top:-10%">Γκουνταούρι<b>3.280 μ.</b></span><span class="p-lbl" style="left:80%;top:30%">Dashbashi<b>1.500 μ.</b></span>' : ''}</div>
+    <div class="prof-d" role="group" aria-label="Διάλεξε μέρα">${DAYS.map(d => `<button class="${d.id === sel ? 'on' : ''}" data-day="${d.id}" aria-pressed="${d.id === sel}" aria-label="${d.d}"><small>${d.s}</small><b>${d.num}</b>${exOn().some(e => e.d === d.id) ? '<i></i>' : ''}</button>`).join('')}</div></div>`;
+}
+function placeRider(x) { $$('.rider').forEach(r => { r.style.left = x / 7 + '%'; r.style.top = yAt(x) / PH * 100 + '%'; }); riderX = x; }
+let riderRaf = 0;
+function moveRider(to, from = riderX) {
+  cancelAnimationFrame(riderRaf);
+  if (from == null || reduce || from === to) return placeRider(to);
+  const t0 = performance.now(), D = clamp(Math.abs(to - from) * 2.2, 380, 900);
+  const f = t => { const k = clamp((t - t0) / D, 0, 1), e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; placeRider(from + (to - from) * e); if (k < 1) riderRaf = requestAnimationFrame(f); };
+  riderRaf = requestAnimationFrame(f);
+}
+
+/* ============ ΑΡΧΙΚΗ ============ */
+function countdown() {
+  const ms = START - Date.now();
+  if (ms > 0) { const d = Math.floor(ms / 864e5), h = Math.floor(ms % 864e5 / 36e5), m = Math.floor(ms % 36e5 / 6e4); return d ? `<b>${d}</b> ${d === 1 ? 'μέρα' : 'μέρες'} <b>${h}</b> ${h === 1 ? 'ώρα' : 'ώρες'}` : `<b>${h}</b> ${h === 1 ? 'ώρα' : 'ώρες'} <b>${m}</b> λεπτά`; }
+  return Date.now() < END ? 'Είμαστε εκεί' : 'Τι ταξίδι ήταν αυτό';
+}
+const dayPeek = id => { const d = DAYOF[id]; return `<button class="peek" data-goday="${id}"><img ${pi(d.img, small)} alt=""><span><small>${d.d}</small><b>${d.t}</b><em>${d.sum}</em></span><u>Άνοιξε τη μέρα ${IC.chev}</u></button>`; };
+function viewHome() {
+  const sel = curDay(), t = total(), dn = ckDone(), pct = dn / ckAll.length, { now, next } = nowNext();
+  const live = during() && next ? `<section class="live"><small>Τώρα: ${now ? now.it.t : ''}</small><button data-goday="${next.d.id}"><span><em>Μετά, στις ${tmLabel(next.it.tm)}</em><b>${next.it.t}</b></span>${IC.chev}</button></section>` : '';
+  const top = ['para', 'blackdog', 'friendship', 'snowS', 'skybike', 'spa', 'fabrika', 'free'].map(i => EXTRAS.find(e => e.id === i));
+  return `<section class="hh"><img class="hh-img" ${pi('wUns', big)} alt="Χιονισμένες κορυφές στο Γκουνταούρι"><canvas id="snow" aria-hidden="true"></canvas>
+    <div class="hh-in"><p class="hh-date">1–7 Φεβρουαρίου 2027</p><h1>Γεωργία</h1><p class="hh-count" id="count">${countdown()}</p>
+    <button class="btn-story" data-story>${IC.play}<span>Δες το ταξίδι σε 1 λεπτό</span></button></div>
+    ${profile(sel, 'hero')}</section>
+  <div class="pad">${live}<div id="peek">${dayPeek(sel)}</div>
+  <section class="sec"><h2>Τι ψήνεσαι να κάνεις;</h2><p>Τα βασικά είναι έτοιμα. Τα απογεύματα και τα βράδια τα γεμίζουμε εμείς.</p></section></div>
+  <div class="rail">${top.map(xcard).join('')}</div>
+  <div class="pad"><div class="two"><button class="btn btn-ink" data-deck>${IC.star}Διάλεξε με swipe</button><a class="btn" href="#/extras">Όλες οι ιδέες</a></div>
+  <div id="wx"></div>
+  <section class="sec"><h2>Πριν φύγουμε</h2></section>
+  <div class="dash"><a class="d-ck" href="#/check"><svg viewBox="0 0 64 64" class="ring"><circle cx="32" cy="32" r="27"/><circle cx="32" cy="32" r="27" class="ring-v" pathLength="1" style="stroke-dashoffset:${1 - pct}"/></svg><span><b>${dn} από ${ckAll.length}</b><small>έτοιμα στη λίστα</small></span></a>
+  <a class="d-cost" href="#/cost"><b>~${eur(t.all)} €</b><small>το άτομο, χωρίς αεροπορικά και διαμονή</small></a>
+  <a class="d-id" href="#/docs">${IC.id}<span><b>Ταυτότητα και ασφάλεια</b><small>Τι χρειάζεσαι για να μπεις</small></span>${IC.chev}</a>
+  <a class="d-id" href="#/install">${IC.phone}<span><b>Βάλ' το στο κινητό σου</b><small>Ανοίγει και χωρίς σήμα</small></span>${IC.chev}</a></div></div>`;
+}
+function xcard(e) {
+  const on = !!S.ex[e.id];
+  return `<article class="xc ${on ? 'on' : ''}"><button class="xc-o" data-extra="${e.id}"><span class="xc-i ${isNight(e) ? 'nite' : ''}"><img ${pi(exPic(e), small)} alt="" loading="lazy">${isNight(e) ? IC.music : ''}</span><span class="xc-t"><b>${e.n}</b><small>${eurTag(e)}</small></span></button><button class="xc-a" data-ex="${e.id}" aria-pressed="${on}" aria-label="${on ? 'Βγάλε από το πλάνο' : 'Βάλε στο πλάνο'}: ${e.n}">${on ? IC.check : IC.plus}</button></article>`;
+}
+
+/* ============ ΜΕΡΕΣ ============ */
+const PARTS = [[0, 'Νύχτα', 'moon'], [6, 'Πρωί', 'rise'], [12, 'Μεσημέρι', 'sun'], [16, 'Απόγευμα', 'rise'], [20, 'Βράδυ', 'moon']];
+const partOf = it => { const h = +it.tm.slice(0, 2); return PARTS.filter(p => p[0] <= h).pop(); };
+function row(d, it, st) {
+  const attr = it.ex ? `data-extra="${it.ex}"` : `data-item="${d.id}:${it.i}"`;
+  const ic = IC[it.ic] || (it.ex ? IC[CATI[it.cat]] : IC[(it.s && SPOTS[it.s].ic) || 'pin']);
+  const ex = it.ex && EXTRAS.find(e => e.id === it.ex);
+  const thumb = ex ? exPic(ex) : it.k !== 'move' && it.s && !['locker', 'car', 'rent', 'bus'].includes(it.s) ? (GAL[it.s] || [])[0] : '';
+  const th2 = it.k === 'board' ? { wed: 'piste', thu: 'wUns', fri: 'gud_pano' }[d.id] : thumb;
+  return `<li class="st st-${it.k} ${st}" ${it.ex ? `style="--c:${CATC[it.cat]}"` : ''}><button ${attr}><time>${tmLabel(it.tm) === it.tm ? it.tm : '00:00'}</time><span class="nd">${ic}</span><span class="st-b"><b>${it.t}</b>${it.dur ? `<em>${it.dur}</em>` : ''}${it.ex ? `<em class="ex">Έξτρα, ${eurTag(ex)}</em>` : ''}${it.x ? `<small>${it.x}</small>` : ''}${st === 'now' ? '<strong>Τώρα</strong>' : ''}</span>${th2 ? `<img ${pi(th2, small)} alt="" loading="lazy">` : `<span class="go">${IC.chev}</span>`}</button></li>`;
+}
+function dayPane(id) {
+  const d = DAYOF[id], i = DAYS.indexOf(d), its = dayItems(d), n = Date.now(), cur = during() ? nowNext().now : null;
+  let last = '', html = '';
+  its.forEach(it => {
+    const p = partOf(it); if (p[1] !== last) { html += `${last ? '</ol>' : ''}<h3 class="part">${IC[p[2]]}${p[1]}</h3><ol class="tl">`; last = p[1]; }
+    const isNow = cur && cur.d.id === id && cur.it.t === it.t && cur.it.tm === it.tm;
+    html += row(d, it, isNow ? 'now' : n > START && atOf(d, it) < n ? 'past' : '');
   });
-  lmap.fitBounds(AREAS[S.area || 'all'][1], { padding: [16, 16] });
+  const sug = EXTRAS.filter(e => e.d === id && !S.ex[e.id]), pv = DAYS[i - 1], nx = DAYS[i + 1];
+  return `<header class="dh"><img ${pi(d.img, big)} alt=""><div><small>${d.d}</small><h1>${d.t}</h1></div></header>
+  <div class="dsum"><p>${d.sum}</p><ul>${d.facts.map(f => `<li>${IC[f[0]]}${f[1]}</li>`).join('')}</ul></div>
+  <div class="tlw">${html}</ol></div>
+  ${sug.length ? `<section class="sug"><h3>Χωράνε και αυτά ${{ mon: 'τη Δευτέρα', tue: 'την Τρίτη', wed: 'την Τετάρτη', thu: 'την Πέμπτη', fri: 'την Παρασκευή', sat: 'το Σάββατο', sun: 'την Κυριακή' }[id]}</h3></section><div class="rail">${sug.map(xcard).join('')}</div>` : ''}
+  <nav class="pager" aria-label="Άλλη μέρα">${pv ? `<button data-day="${pv.id}" class="pv">${IC.back}<span><small>Πριν</small><b>${dname(pv.id)}</b></span></button>` : ''}${nx ? `<button data-day="${nx.id}" class="nx"><span><small>${nx.d.split(' ')[0]}</small><b>${nx.t}</b></span>${IC.chev}</button>` : `<button data-story class="nx"><span><small>Τέλος</small><b>Ξαναδές το ταξίδι</b></span>${IC.play}</button>`}</nav>`;
 }
-function viewMapSvg() {
-  const W = 860, H = 600, lon0 = 42.15, lon1 = 45.05, lat0 = 41.4, lat1 = 42.7;
-  const P = k => [((REG[k].lon - lon0) / (lon1 - lon0)) * W, ((lat1 - REG[k].lat) / (lat1 - lat0)) * H];
-  const LB = { KUT: [0, -34, 'middle'], TBS: [-30, 46, 'middle'], MTS: [-30, 8, 'end'], ANA: [-30, 8, 'end'], GUD: [-30, -10, 'end'], DASH: [0, 50, 'middle'] };
-  const [kx, ky] = P('KUT'), [tx, ty] = P('TBS'), [mx, my] = P('MTS'), [ax, ay] = P('ANA'), [gx, gy] = P('GUD'), [dx, dy] = P('DASH');
-  const pin = k => { const [x, y] = P(k), n = Object.values(SPOTS).filter(s => s.r === k).length, [ox, oy, an] = LB[k];
-    return `<g class="pin ${k === 'GUD' ? 'hot' : ''}" data-reg="${k}" tabindex="0" role="button" aria-label="${REG[k].n}, ${n} σημεία"><circle cx="${x}" cy="${y}" r="36" class="halo"/><circle cx="${x}" cy="${y}" r="20" class="dot"/><text x="${x}" y="${y + 7}" text-anchor="middle" class="cnt">${n}</text><text x="${x + ox}" y="${y + oy}" text-anchor="${an}" class="lbl">${REG[k].n}</text></g>`; };
-  return `<div class="pad"><h1 class="h">Χάρτης</h1><p class="sub">Πάτα μια περιοχή για να δεις τα σημεία της. Ο αριθμός λέει πόσα είναι.</p>
-  <div class="mapbox"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Σχηματικός χάρτης της διαδρομής">
-  <rect width="${W}" height="${H}" rx="22" class="m-bg"/>
-  <path class="m-mt" d="M330 0 L400 70 L450 35 L530 120 L590 60 L660 140 L730 85 L860 190 V0Z"/>
-  <path class="m-sn" d="M400 70 L420 50 L450 35 L470 60 L440 55Z M590 60 L615 45 L640 85 L610 75Z M730 85 L760 70 L790 110 L760 100Z"/>
-  <path class="rt bus" d="M${kx} ${ky} Q${(kx + tx) / 2} ${ky + 160} ${tx} ${ty}"/>
-  <path class="rt car" d="M${tx} ${ty} L${mx} ${my} L${ax} ${ay} L${gx} ${gy}"/>
-  <path class="rt car2" d="M${gx} ${gy} Q${dx - 60} ${(gy + dy) / 2 - 40} ${dx} ${dy} Q${(tx + dx) / 2} ${dy + 70} ${tx} ${ty}"/>
-  ${Object.keys(REG).map(pin).join('')}
-  </svg></div>
-  <ul class="legend"><li><i class="l-bus"></i>Λεωφορείο</li><li><i class="l-car"></i>Τρίτη, αυτοκίνητο</li><li><i class="l-car2"></i>Σάββατο, Diamond Bridge</li></ul>
-  <div class="list">${Object.keys(REG).map(k => { const n = Object.values(SPOTS).filter(s => s.r === k).length; return `<button class="li" data-reg="${k}"><span class="li-ic">${IC.pin}</span><span><b>${REG[k].n}</b><small>${n} ${n === 1 ? 'σημείο' : 'σημεία'}</small></span>${IC.chev}</button>`; }).join('')}</div></div>`;
+function viewDays() { const id = curDay(); return `<div class="dstrip">${profile(id, 'bar')}</div><div id="pane" class="pane">${dayPane(id)}</div>`; }
+
+/* ============ ΧΑΡΤΗΣ ============ */
+function viewMap() {
+  return `<div class="mapv"><div id="lmap"></div><div class="mchips" role="group" aria-label="Τι δείχνει ο χάρτης">${Object.entries(MAPSETS).map(([k, v]) => `<button data-set="${k}" class="${k === S.mapset ? 'on' : ''}" aria-pressed="${k === S.mapset}">${v[0]}</button>`).join('')}</div><div class="mcards" id="mcards"></div></div>`;
+}
+let lmap, marks = [], mline, mtile, mSel = 0, mIgnore = 0;
+const mcard = (id, i) => `<button class="mc" data-i="${i}" data-spot="${id}"><img ${pi((GAL[id] || ['wUns'])[0], small)} alt="" loading="lazy"><span><small>${i + 1}. ${REG[SPOTS[id].r].n}${APPROX.has(id) ? ', θέση περίπου' : ''}</small><b>${SPOTS[id].n}</b><em>${SPOTS[id].g != null ? money(SPOTS[id].g) : 'Λεπτομέρειες'}</em></span></button>`;
+function initMap() {
+  const el = $('#lmap'); if (!el) return;
+  if (lmap) { lmap.remove(); lmap = null; }
+  lmap = L.map(el, { zoomControl: false, zoomSnap: .25, attributionControl: false });
+  L.control.attribution({ position: 'topright', prefix: false }).addTo(lmap);
+  mtile = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 17, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(lmap);
+  let warned = false; mtile.on('tileerror', () => { if (!warned && !navigator.onLine) { warned = true; toast('Χωρίς σήμα: βλέπεις σημεία και διαδρομή, χωρίς δρόμους'); } });
+  setMap(S.mapset, true);
+  const cards = $('#mcards'); let t;
+  cards.addEventListener('scroll', () => { clearTimeout(t); t = setTimeout(() => { if (Date.now() < mIgnore) return; const w = $('.mc', cards).offsetWidth + 10, i = clamp(Math.round(cards.scrollLeft / w), 0, marks.length - 1); if (i !== mSel) selMark(i, false); }, 90); }, { passive: true });
+}
+const padOpt = () => ({ paddingTopLeft: [40, 84], paddingBottomRight: [40, 170] });
+function setMap(k, first) {
+  S.mapset = k; save(); const ids = MAPSETS[k][1];
+  marks.forEach(m => m.remove()); if (mline) mline.remove();
+  const route = ['all', 'tue', 'sat'].includes(k);
+  if (route) mline = L.polyline(ids.map(i => LL[i]), { color: '#d8232a', weight: 4, opacity: .8, lineJoin: 'round', dashArray: '1 9', lineCap: 'round' }).addTo(lmap); else mline = null;
+  marks = ids.map((id, i) => L.marker(LL[id], { icon: pinIcon(id, i, false), title: SPOTS[id].n, alt: SPOTS[id].n, riseOnHover: true }).addTo(lmap).on('click', () => selMark(i, true)));
+  const c = $('#mcards'); mIgnore = Date.now() + 500; c.innerHTML = ids.map(mcard).join(''); c.scrollLeft = 0;
+  $$('[data-set]').forEach(b => { const on = b.dataset.set === k; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); if (on) b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: first || reduce ? 'auto' : 'smooth' }); });
+  const b = L.latLngBounds((k === 'mount' ? ['rent', 'gud', 'para', 'friendship'] : ids).map(i => LL[i]));
+  first || reduce ? lmap.fitBounds(b, padOpt()) : lmap.flyToBounds(b, { ...padOpt(), duration: .9 });
+  mSel = -1; selMark(0, false, true);
+}
+const pinIcon = (id, i, on) => L.divIcon({ className: 'pin' + (on ? ' on' : '') + (APPROX.has(id) ? ' apx' : ''), html: on ? `<span><img ${pi((GAL[id] || ['wUns'])[0], small)} alt=""></span><b>${i + 1}</b>` : `<span>${i + 1}</span>`, iconSize: on ? [62, 62] : [32, 32], iconAnchor: on ? [31, 70] : [16, 16] });
+function selMark(i, scroll, still) {
+  const ids = MAPSETS[S.mapset][1];
+  if (mSel >= 0 && marks[mSel]) { marks[mSel].setIcon(pinIcon(ids[mSel], mSel, false)); marks[mSel].setZIndexOffset(0); }
+  mSel = i; marks[i].setIcon(pinIcon(ids[i], i, true)); marks[i].setZIndexOffset(1000);
+  $$('.mc').forEach((c, j) => c.classList.toggle('on', j === i));
+  if (scroll) { const c = $('#mcards'), m = $$('.mc')[i]; mIgnore = Date.now() + 700; c.scrollTo({ left: m.offsetLeft - 16, behavior: reduce ? 'auto' : 'smooth' }); }
+  if (!still) { const z = S.mapset === 'all' ? Math.max(lmap.getZoom(), 9) : Math.max(lmap.getZoom(), 12.5), p = lmap.project(LL[ids[i]], z).add([0, 50]); reduce ? lmap.setView(lmap.unproject(p, z), z) : lmap.flyTo(lmap.unproject(p, z), z, { duration: .7 }); }
+}
+
+/* ============ ΙΔΕΕΣ ============ */
+function pickBar() {
+  const on = exOn(), g = on.reduce((a, e) => a + (e.g || 0), 0);
+  return on.length ? `<div class="pbar"><span><b>${on.length} ${on.length === 1 ? 'επιλογή' : 'επιλογές'}</b><small>${g ? `+${g} GEL, ~${eur(g)} € το άτομο` : 'χωρίς επιπλέον κόστος'}</small></span><button data-share>${IC.share}Στείλ' το στην παρέα</button></div>` : '';
 }
 function viewExtras() {
-  const on = exOn(), tot = on.reduce((a, e) => a + (e.g || 0), 0), cat = S.cat || 'all';
-  const list = EXTRAS.filter(e => cat === 'all' || e.cat === cat);
-  const chips = [['all', 'Όλα']].concat(Object.entries(CATS)).map(([k, n]) => `<button class="mchip ${k === cat ? 'on' : ''}" data-cat="${k}">${n} <small>${k === 'all' ? EXTRAS.length : EXTRAS.filter(e => e.cat === k).length}</small></button>`).join('');
-  return `<div class="pad"><h1 class="h">Έξτρα ιδέες</h1><p class="sub">Το βασικό πλάνο είναι ελαφρύ. Εδώ είναι ό,τι μπορεί να γεμίσει τα απογεύματα και τα βράδια. Ό,τι ψηφίσει η παρέα το προσθέτετε και μπαίνει μόνο του στη σωστή μέρα και στο κόστος.</p>
-  <div class="exsum"><span><b>${on.length}</b> στο πλάνο</span><span>${tot ? '+' + money(tot) + ' το άτομο' : 'Κανένα ακόμη'}</span></div>
-  <div class="cats">${chips}</div>
-  <div class="xgrid">${list.map(e => { const s = SPOTS[e.s], isOn = !!S.ex[e.id], k = (GAL[e.s] || [s.img])[0];
-    return `<article class="xc ${isOn ? 'on' : ''}"><button class="xc-open" data-extra="${e.id}">${k ? `<img src="${pic(k)}" alt="" loading="lazy">` : `<span class="xc-ic">${IC[s.ic] || IC.pin}</span>`}<span class="xc-b"><small><i class="cdot" style="background:${MAPCAT[e.cat][1]}"></i>${dname(e.d)} ${e.tm === '23:59' ? 'μετά τα μεσάνυχτα' : e.tm}</small><b>${e.n}</b><span class="xc-p">${money(e.g, e.est)}</span></span></button><button class="xc-tog" data-ex="${e.id}" aria-pressed="${isOn}" aria-label="${isOn ? 'Αφαίρεση' : 'Προσθήκη'}: ${e.n}">${isOn ? IC.check : IC.plus}</button></article>`; }).join('')}</div>
-  ${cat === 'all' || cat === 'night' ? `<section class="note-b"><h3>Bassiani και KHIDI, τα techno clubs της Τιφλίδας</h3><p>Από τα πιο γνωστά clubs της Ευρώπης, αλλά ανοίγουν μόνο Παρασκευή και Σάββατο από τις 23:00 ή τα μεσάνυχτα, ενώ το λεωφορείο σας φεύγει 23:00. Χωράνε μόνο αν αλλάξετε την επιστροφή, με ταξί ή ιδιωτικό transfer για το Κουταΐσι γύρω στις 02:30. Είσοδος περίπου 20–50 GEL με εισιτήριο online και αυστηρή πόρτα.</p></section>` : ''}
-  <section class="note-b"><h3>Αν χαλάσει ο καιρός</h3><p>Με αέρα ή χιονοθύελλα κλείνουν τα πάνω λιφτ. Τότε: χιονοπέδιλα στην Khada, spa, khinkali με κρασί, ή κατεβείτε στο Ανανούρι και στη Μτσχέτα.</p></section>
-  <section class="note-b"><h3>Το αφήσαμε έξω: Kazbegi</h3><p>Ο δρόμος Γκουνταούρι–Kobi κλείνει συχνά τον χειμώνα και θα έτρωγε μια μέρα από το board. Αν κλείσουν τα λιφτ και ο δρόμος είναι ανοιχτός, αξίζει.</p></section></div>`;
+  return `<div class="pad"><h1 class="h1">Ιδέες για έξτρα</h1><p class="lead">Πάτα το + σε ό,τι ψήνεσαι. Μπαίνει μόνο του στη σωστή μέρα και στο κόστος.</p>
+  <button class="deckcta" data-deck><span class="fan"><img ${pi('para1', small)} alt=""><img ${pi('wFab', small)} alt=""><img ${pi('wPowder', small)} alt=""></span><span><b>Διάλεξε με swipe</b><small>${EXTRAS.length} ιδέες, δύο λεπτά. Δεξιά αν ψήνεσαι.</small></span>${IC.chev}</button></div>
+  <div id="pbar" class="pbar-w">${pickBar()}</div>
+  ${Object.entries(CATS).map(([k, n]) => { const l = EXTRAS.filter(e => e.cat === k); return `<section class="cat" style="--c:${CATC[k]}"><h2>${IC[CATI[k]]}${n}<small>${l.length}</small></h2><div class="rail">${l.map(xcard).join('')}</div></section>`; }).join('')}
+  <div class="pad"><details class="acc"><summary>${IC.warn}<b>Αν κλείσουν τα λιφτ από αέρα</b>${IC.chev}</summary><div><p>Χιονοπέδιλα στην κοιλάδα Khada, spa, khinkali με κρασί, ή κατεβαίνετε στο Ανανούρι και στη Μτσχέτα.</p></div></details>
+  <details class="acc"><summary>${IC.music}<b>Γιατί δεν έχει Bassiani και KHIDI</b>${IC.chev}</summary><div><p>Τα δύο μεγάλα techno clubs της Τιφλίδας ανοίγουν μόνο Παρασκευή και Σάββατο, από τις 23:00 ή τα μεσάνυχτα. Το λεωφορείο σας φεύγει Σάββατο 23:00. Χωράνε μόνο αν πάτε στο Κουταΐσι με ταξί ή transfer γύρω στις 00:30, για να είστε στο αεροδρόμιο κατά τις 04:30. Είσοδος περίπου 20–50 GEL με εισιτήριο online.</p></div></details>
+  <details class="acc"><summary>${IC.home}<b>Γιατί δεν πάμε Kazbegi</b>${IC.chev}</summary><div><p>Ο δρόμος Γκουνταούρι–Kobi κλείνει συχνά τον χειμώνα και θα έτρωγε μια μέρα από το board. Αν κλείσουν τα λιφτ και ο δρόμος είναι ανοιχτός, αξίζει.</p></div></details></div>`;
 }
+
+/* ============ ΧΡΗΣΙΜΑ ============ */
+const USE = [['cost', 'euro', 'Κόστος', () => `~${eur(total().all)} € το άτομο`], ['check', 'check', 'Τι να πάρω', () => `${ckDone()} από ${ckAll.length} έτοιμα`], ['docs', 'id', 'Ταυτότητα, ασφάλεια', () => 'Διάβασέ το πρώτο'], ['phones', 'call', 'Τηλέφωνα', () => 'Κλήση με ένα πάτημα'], ['road', 'car', 'Στον δρόμο', () => 'Χιόνι, λάστιχα, αλυσίδες'], ['food', 'food', 'Τι θα φάμε', () => 'Khinkali και παρέα'], ['install', 'phone', 'Στο κινητό σου', () => 'Ανοίγει και χωρίς σήμα'], ['about', 'cam', 'Πηγές, φωτογραφίες', () => 'Τι δεν είναι σίγουρο']];
+const viewMore = () => `<div class="pad"><h1 class="h1">Χρήσιμα</h1><div class="use">${USE.map(u => `<a href="#/${u[0]}">${IC[u[1]]}<b>${u[2]}</b><small>${u[3]()}</small></a>`).join('')}</div></div>`;
 function viewCost() {
-  const cheap = S.mode === 'cheap';
-  const base = COSTS.map(c => ({ ...c, val: cheap ? c.c : c.v }));
-  const exs = exOn().filter(e => e.g != null).map(e => ({ n: e.n, val: e.g, x: e.est ? 'Εκτίμηση' : '' }));
-  const ask = exOn().filter(e => e.g == null);
-  if (S.outfit) exs.push({ n: OUTFIT.n, val: OUTFIT.v });
-  const bt = base.reduce((a, c) => a + c.val, 0), et = exs.reduce((a, c) => a + c.val, 0), t = bt + et;
-  const row = c => `<li><span><b>${c.n}</b>${c.x ? `<small>${c.x}</small>` : ''}</span><span class="amt">${c.val} GEL<i>~${eur(c.val)} €</i></span></li>`;
-  return `<div class="pad"><h1 class="h">Κόστος</h1><p class="sub">Ανά άτομο, χωρίς αεροπορικά, διαμονή και ασφάλεια. 1 € ≈ ${RATE} GEL.</p>
-  <div class="total"><small>Σύνολο ανά άτομο</small><b>${t} GEL</b><span>~${eur(t)} €, η παρέα των 4 ~${eur(t * 4)} €</span></div>
-  <div class="seg" role="radiogroup" aria-label="Προϋπολογισμός"><button role="radio" aria-checked="${!cheap}" class="${!cheap ? 'on' : ''}" data-mode="normal">Κανονικό</button><button role="radio" aria-checked="${cheap}" class="${cheap ? 'on' : ''}" data-mode="cheap">Οικονομικό</button></div>
-  <h3 class="h3">Βασικά <span>${bt} GEL, ~${eur(bt)} €</span></h3><ul class="costs">${base.map(row).join('')}</ul>
-  <label class="sw"><input type="checkbox" id="outfit" ${S.outfit ? 'checked' : ''}><span class="sw-t"><b>Νοικιάζω και ρούχα</b><small>${OUTFIT.n}, +${OUTFIT.v} GEL (~${eur(OUTFIT.v)} €)</small></span><span class="sw-k" aria-hidden="true"></span></label>
-  <h3 class="h3">Έξτρα <span>${et} GEL, ~${eur(et)} €</span></h3>
-  ${ask.length ? `<p class="fine">Χωρίς τιμή ακόμη: ${ask.map(e => e.n).join(', ')}.</p>` : ''}${exs.length ? `<ul class="costs">${exs.map(row).join('')}</ul>` : `<a class="empty" href="#/extras"><span>Δεν έχετε προσθέσει έξτρα. Δείτε τις ιδέες</span>${IC.chev}</a>`}
-  <p class="fine">Αυτοκίνητο, βενζίνη και φαγητό είναι δικές μου εκτιμήσεις. Οι υπόλοιπες τιμές είναι από τους παρόχους (Δεκέμβριος 2026) και μπορεί να αλλάξουν.</p></div>`;
+  const ck = S.mode === 'cheap' ? 'c' : 'v', t = total(), mx = Math.max(...COSTS.map(c => c.v));
+  const bar = (n, x, g, c) => `<li><div><b>${n}</b><span>${g} GEL <i>~${eur(g)} €</i></span></div><u style="--w:${Math.min(1, g / mx)};${c ? `--c:${c}` : ''}"></u><small>${x || ''}</small></li>`;
+  const exs = exOn(), priced = exs.filter(e => e.g), ask = exs.filter(e => e.g == null);
+  return `<div class="pad"><section class="tot"><small>Ανά άτομο</small><b><span id="totE">${eur(t.all)}</span> €</b><p>${t.all} GEL. Και οι τέσσερις μαζί ~${eur(t.all * 4)} €.</p></section>
+  <div class="seg" role="group" aria-label="Προϋπολογισμός"><i style="transform:translateX(${ck === 'c' ? 100 : 0}%)"></i><button data-mode="normal" aria-pressed="${ck === 'v'}">Κανονικό</button><button data-mode="cheap" aria-pressed="${ck === 'c'}">Οικονομικό</button></div>
+  <h2 class="h2">Βασικά <span>~${eur(t.base)} €</span></h2><ul class="bars">${COSTS.map(c => bar(c.n, c.x, c[ck])).join('')}</ul>
+  <label class="sw"><input type="checkbox" id="outfit" ${S.outfit ? 'checked' : ''}><span><b>Νοικιάζω και ρούχα</b><small>${OUTFIT.n}, +${OUTFIT.v} GEL (~${eur(OUTFIT.v)} €)</small></span><i></i></label>
+  <h2 class="h2">Έξτρα <span>~${eur(t.ex)} €</span></h2>${priced.length ? `<ul class="bars">${priced.map(e => bar(e.n, `${dname(e.d)}${e.est ? ', εκτίμηση' : ''}`, e.g, CATC[e.cat])).join('')}</ul>` : `<a class="empty" href="#/extras"><span>Δεν έχεις διαλέξει κάτι με κόστος. Δες τις ιδέες.</span>${IC.chev}</a>`}${ask.length ? `<p class="fine">Χωρίς τιμή ακόμη: ${ask.map(e => e.n).join(', ')}.</p>` : ''}
+  <p class="fine">Δεν περιλαμβάνει αεροπορικά, διαμονή και ασφάλεια. 1 € ≈ ${RATE} GEL. Αυτοκίνητο, βενζίνη, φαγητό και ποτά είναι εκτιμήσεις. Οι άλλες τιμές είναι από τους παρόχους, Δεκέμβριος 2026.</p></div>`;
 }
-const fmtTel = p => p === '112' ? '112' : p.replace(/^\+995(\d{3})(\d{3})(\d+)$/, '+995 $1 $2 $3');
-function viewGuide() {
-  const ck = CHECK.map(([h, l], gi) => { const done = l.filter((_, i) => S.ck[gi + '-' + i]).length;
-    return `<details class="acc"><summary><b>${h}</b><span class="cnt">${done}/${l.length}</span>${IC.chev}</summary><div class="acc-b">${l.map((t, i) => { const k = gi + '-' + i; return `<label class="ck"><input type="checkbox" data-ck="${k}" ${S.ck[k] ? 'checked' : ''}><span>${t}</span></label>`; }).join('')}</div></details>`; }).join('');
-  return `<div class="pad"><h1 class="h">Οδηγός</h1>
-  <section class="ok"><h3>Μπαίνετε με την ελληνική ταυτότητα</h3><p>Οι πολίτες της ΕΕ μπαίνουν στη Γεωργία και μόνο με ταυτότητα, χωρίς βίζα. Πρέπει όμως να είναι η <b>νέα ταυτότητα</b> (κάρτα με λατινικούς χαρακτήρες). Η παλιά μπλε ταυτότητα δεν ισχύει πια για ταξίδια στο εξωτερικό από τις 3/8/2026. Στο online check-in της Wizz Air επιλέξτε «ID card» και βάλτε τον αριθμό της ταυτότητας.</p></section>
-  <section class="warn"><h3>Η ασφάλεια είναι υποχρεωτική</h3><p>Από 1/1/2026 κάθε τουρίστας χρειάζεται ασφάλεια υγείας και ατυχήματος για όλη τη διαμονή, με κάλυψη τουλάχιστον 30.000 GEL. Να γράφει ρητά <b>snowboard εκτός πίστας, paragliding και snowmobile</b>.</p></section>
-  <h3 class="h3">Τηλέφωνα</h3>
-  <div class="list">${PHONES.map(p => `<a class="li ${p[3] === 'sos' ? 'li-sos' : ''}" href="tel:${p[2]}"><span class="li-ic">${IC.call}</span><span><b>${p[0]}</b><small>${p[1]}</small></span><span class="num">${fmtTel(p[2])}</span></a>`).join('')}</div>
-  <h3 class="h3">Checklist</h3>${ck}
-  <h3 class="h3">Χρήσιμα</h3>
-  <details class="acc"><summary><b>Στον δρόμο</b>${IC.chev}</summary><div class="acc-b"><ul class="ul"><li>Χειμερινά λάστιχα υποχρεωτικά στα ορεινά από 1/12 ως 1/3. Η αστυνομία μπορεί να ζητήσει και αλυσίδες.</li><li>Ζωντανή κατάσταση δρόμων: <a href="https://georoad.gov.ge" target="_blank" rel="noopener">georoad.gov.ge</a></li><li>Ο δρόμος προς το Γκουνταούρι κλείνει σπάνια. Αυτός μετά το Γκουνταούρι, προς Kobi, κλείνει συχνά.</li><li>Μηδέν αλκοόλ για όποιον οδηγεί.</li></ul></div></details>
-  <details class="acc"><summary><b>Τι θα φάμε</b>${IC.chev}</summary><div class="acc-b"><div class="food"><img src="img/food.jpg" alt="Khinkali και κρασί"><img src="img/adjar.jpg" alt="Adjaruli khachapuri"></div><ul class="ul"><li><b>Khinkali:</b> πιάνεις από το κοτσάνι, δαγκώνεις, ρουφάς τον ζωμό.</li><li><b>Adjaruli khachapuri:</b> βάρκα με τυρί, αυγό και βούτυρο. Μία για δύο.</li><li><b>Mtsvadi, ojakhuri, lobio, kharcho</b> για μετά το χιόνι.</li><li><b>Κρασί από πιθάρι και chacha,</b> ποτέ πριν από board ή τιμόνι.</li><li>Στην Τιφλίδα: Zakhar Zakharich για khinkali, Shavi Lomi για κάτι πιο μοντέρνο.</li></ul></div></details>
-  <details class="acc"><summary><b>Βάλτε το στο κινητό</b>${IC.chev}</summary><div class="acc-b"><ul class="ul"><li><b>Android:</b> Chrome, μενού ⋮, «Εγκατάσταση εφαρμογής».</li><li><b>iPhone:</b> Safari, κουμπί κοινοποίησης, «Προσθήκη στην οθόνη Αφετηρίας».</li><li>Ανοίξτε το μία φορά με internet. Η πλοήγηση στο Google Maps θέλει σήμα: κατεβάστε offline χάρτες.</li></ul><button class="tog" id="inst" hidden>${IC.plus}Εγκατάσταση τώρα</button></div></details>
-  <details class="acc"><summary><b>Πηγές και φωτογραφίες</b>${IC.chev}</summary><div class="acc-b"><p class="fine">Φωτογραφίες Wikimedia Commons (CC0, CC BY, CC BY-SA), περικομμένες: Alexey Okhrimenko, Vyacheslav Argenberg, Dmitry A. Mottl, Peyman Zehtab Fard, Reda Kerbush, Marcin Konsek, Abramia Giorgi, Bernard Gagnon, Levan Gokadze, Андрей Бобровский, Skyatlantid, Rudolph A. Furtado, Daviti Zhorzholiani, Eugene Krasnaok. Οι περισσότερες είναι καλοκαιρινές.</p><p class="fine">Τιμές από georgianbus.com, smartcase.ge, geo-lander.com, sundanceski.ge, gudauri.com, skyatlantida.com, georgiaparagliding.com, bord.ge, mfa.gr. Έλεγχος 31/12/2026. Δεν είναι επιβεβαιωμένα: ωράριο λεωφορείων Φεβρουαρίου, τιμή Diamond Bridge, μέρες νυχτερινού σκι, τιμές αυτοκινήτου.</p></div></details></div>`;
+const viewCheck = () => `<div class="pad"><section class="ckh"><svg viewBox="0 0 64 64" class="ring"><circle cx="32" cy="32" r="27"/><circle cx="32" cy="32" r="27" class="ring-v" pathLength="1" style="stroke-dashoffset:${1 - ckDone() / ckAll.length}"/></svg><p><b id="ckn">${ckDone()} από ${ckAll.length}</b>Τα τσεκ μένουν μόνο στο δικό σου κινητό.</p></section>
+  ${CHECK.map(([h, l], g) => `<h2 class="h2">${h}</h2><div class="cks">${l.map((t, i) => `<label><input type="checkbox" data-ck="${g}-${i}" ${S.ck[g + '-' + i] ? 'checked' : ''}><i>${IC.check}</i><span>${t}</span></label>`).join('')}</div>`).join('')}</div>`;
+const viewDocs = () => `<div class="pad prose"><section class="ok"><h2>${IC.id}Η ελληνική ταυτότητα αρκεί</h2><p>Μπαίνεις στη Γεωργία χωρίς διαβατήριο και χωρίς βίζα, αλλά μόνο με τη <b>νέα ταυτότητα</b>, την κάρτα με λατινικούς χαρακτήρες. Η παλιά μπλε δεν ισχύει για ταξίδια από τις 3 Αυγούστου 2026.</p></section>
+  <section class="bad"><h2>${IC.warn}Η ασφάλεια είναι υποχρεωτική</h2><p>Κάθε τουρίστας χρειάζεται ασφάλεια υγείας και ατυχήματος για όλες τις μέρες, με κάλυψη τουλάχιστον 30.000 GEL. Να γράφει ρητά <b>snowboard εκτός πίστας, paragliding και snowmobile</b>, γιατί οι απλές συνήθως τα εξαιρούν.</p></section>
+  <h2 class="h2">Τι κάνεις εσύ</h2><ol class="steps"><li><b>Κοίτα την ταυτότητά σου.</b> Αν είναι η παλιά, κλείσε τώρα ραντεβού για νέα.</li><li><b>Κάνε online check-in</b> στη Wizz Air με «ID card» και τον αριθμό της ταυτότητας. Ρωτήστε τη Wizz ότι δέχεται ταυτότητα και σε αυτή την πτήση: στη σελίδα της δεν το βρήκα γραμμένο για τη Γεωργία.</li><li><b>Κράτα την ασφάλεια στο κινητό,</b> στα αγγλικά, σε PDF.</li><li><b>Στην επιστροφή</b> πέρνα από το γκισέ στο Κουταΐσι για χάρτινη κάρτα επιβίβασης, ακόμα κι αν έκανες online check-in.</li></ol></div>`;
+const fmtTel = p => p.replace(/^\+995(\d{3})(\d{3})(\d+)$/, '+995 $1 $2 $3');
+const telList = l => `<div class="tels">${l.map(p => `<a href="tel:${p[2]}" class="${p[3]}"><span><b>${p[0]}</b><small>${p[1]}</small><em>${fmtTel(p[2])}</em></span><i>${IC.call}</i></a>`).join('')}</div>`;
+const viewPhones = () => `<div class="pad"><p class="lead">Πάτα για κλήση. Το 112 είναι για όλα: ασθενοφόρο, αστυνομία, πυροσβεστική.</p>${telList(PHONES)}</div>`;
+const viewRoad = () => `<div class="pad prose"><a class="btn btn-ink wide" target="_blank" rel="noopener" href="https://georoad.gov.ge">${IC.web}Δες αν οι δρόμοι είναι ανοιχτοί</a><ol class="steps"><li><b>Λάστιχα.</b> Χειμερινά υποχρεωτικά στα ορεινά από 1 Δεκεμβρίου ως 1 Μαρτίου. Η αστυνομία μπορεί να ζητήσει και αλυσίδες.</li><li><b>Ως το Γκουνταούρι</b> ο δρόμος κλείνει σπάνια. Μετά το Γκουνταούρι, προς Kobi, κλείνει συχνά.</li><li><b>Τρίτη και Σάββατο</b> οδηγεί όποιος έχει κοιμηθεί περισσότερο. Συμφωνήστε το από το προηγούμενο βράδυ.</li><li><b>Μηδέν αλκοόλ</b> για όποιον οδηγεί.</li><li><b>Κατεβάστε offline χάρτες</b> στο Google Maps για Τιφλίδα, Γκουνταούρι και Τσάλκα.</li></ol></div>`;
+const FOOD = [['wKhin', 'Khinkali', 'Πιάνεις από το κοτσάνι, δαγκώνεις λίγο, ρουφάς τον ζωμό και μετά τρως. Το κοτσάνι μένει στο πιάτο.'], ['adjar', 'Adjaruli khachapuri', 'Βάρκα με τυρί, αυγό και βούτυρο. Μία φτάνει για δύο.'], ['food', 'Στρογγυλό khachapuri', 'Η κλασική τυρόπιτα, θα τη βρείτε παντού.'], ['wWine', 'Κρασί από πιθάρι', 'Ζητήστε «amber». Και chacha, ποτέ πριν από board ή τιμόνι.']];
+const viewFood = () => `<div class="foods">${FOOD.map(f => `<figure><img ${pi(f[0], big)} alt="" loading="lazy"><figcaption><b>${f[1]}</b><span>${f[2]}</span></figcaption></figure>`).join('')}</div><div class="pad"><p class="lead">Μετά το χιόνι: mtsvadi (σουβλάκι), ojakhuri, lobio, σούπα kharcho. Στην Τιφλίδα δοκιμάστε Zakhar Zakharich για khinkali και Shavi Lomi για κάτι πιο μοντέρνο.</p></div>`;
+const viewInstall = () => `<div class="pad prose"><p class="lead">Μπαίνει στην αρχική οθόνη σαν εφαρμογή και ανοίγει χωρίς σήμα, ακόμα και στο λιφτ.</p><button class="btn btn-ink wide" id="inst" ${deferred ? '' : 'hidden'}>${IC.plus}Εγκατάσταση τώρα</button>
+  <h2 class="h2">iPhone</h2><ol class="steps"><li>Άνοιξε το link στο <b>Safari</b>.</li><li>Πάτα το κουμπί <b>κοινοποίησης</b> ${IC.share}</li><li>Διάλεξε <b>«Προσθήκη στην οθόνη Αφετηρίας»</b>.</li></ol><h2 class="h2">Android</h2><ol class="steps"><li>Άνοιξε το link στο <b>Chrome</b>.</li><li>Πάτα το μενού <b>⋮</b> πάνω δεξιά.</li><li>Διάλεξε <b>«Εγκατάσταση εφαρμογής»</b>.</li></ol><p class="fine" id="offst"></p><p class="fine">Χωρίς σήμα δεν δουλεύουν η πλοήγηση στο Google Maps, ο καιρός και οι δρόμοι στον χάρτη.</p></div>`;
+const viewAbout = () => `<div class="pad prose"><h2 class="h2">Τι πρέπει να επιβεβαιώσουμε</h2><ol class="steps"><li><b>Λεωφορεία Φεβρουαρίου.</b> Το 23:00 υπήρχε στο πρόγραμμα του Δεκεμβρίου.</li><li><b>Diamond Bridge.</b> Οι πηγές γράφουν είσοδο 59 ή 79 GEL.</li><li><b>Νυχτερινό σκι.</b> Τις προηγούμενες χρονιές ήταν Παρασκευή και Σάββατο.</li><li><b>Αυτοκίνητο.</b> Η τιμή για τις δικές μας μέρες.</li></ol><p class="fine">Τιμές και ώρες από georgianbus.com, smartcase.ge, geo-lander.com, sundanceski.ge, gudauri.com, skyatlantida.com, georgiaparagliding.com, bord.ge, mfa.gr, astynomia.gr. Τελευταίος έλεγχος 31/12/2026. Καιρός από το <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a>, χάρτης από το <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>.</p>
+  <h2 class="h2">Φωτογραφίες</h2><p class="fine">Όλες από το Wikimedia Commons, περικομμένες. ${[...new Set(Object.values(CREDITS))].join(' · ')}. Επίσης: Alexey Okhrimenko, Dmitry A. Mottl, Reda Kerbush, Marcin Konsek, Abramia Giorgi, Peyman Zehtab Fard, Levan Gokadze, Андрей Бобровский, Skyatlantid, Rudolph A. Furtado, Daviti Zhorzholiani, Eugene Krasnaok (CC0, CC BY, CC BY-SA). Πολλές είναι καλοκαιρινές: τον Φεβρουάριο περίμενε χιόνι.</p></div>`;
+
+/* ============ ΦΥΛΛΟ ΛΕΠΤΟΜΕΡΕΙΩΝ ============ */
+function gallery(keys, note) {
+  return `<figure class="gal"><div class="gal-s">${keys.map(k => `<img ${pi(k, big)} alt="">`).join('')}</div>${keys.length > 1 ? `<div class="dots">${keys.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : ''}${note ? `<figcaption>${note}</figcaption>` : ''}</figure>`;
+}
+function spotHtml(id, o = {}) {
+  const s = SPOTS[id], e = o.extra, price = e ? e.g : s.g, tips = [...(o.tips || []), ...(s.tips || [])];
+  const keys = e && XPIC[e.id] ? [...new Set([XPIC[e.id], ...(GAL[id] || [])])] : GAL[id] || ['wUns'];
+  const on = e && S.ex[e.id];
+  return `${gallery(keys, GENERIC[id])}<div class="sb"><h2>${o.title || s.n}</h2>${o.when ? `<p class="when">${o.when}</p>` : ''}${o.x ? `<p class="sb-x">${o.x}</p>` : ''}<p>${s.t}</p>
+  ${price !== undefined ? `<p class="price">${money(price, e && e.est)}${e && e.g ? '<small>το άτομο</small>' : ''}</p>` : ''}
+  ${e ? `<button class="tog ${on ? 'on' : ''}" data-ex="${e.id}">${on ? IC.check + '<span>Είναι στο πλάνο. Βγάλ’ το</span>' : IC.plus + '<span>Βάλ’ το στο πλάνο</span>'}</button>` : ''}
+  ${tips.length ? `<h3>Καλό να ξέρεις</h3><ul class="tips">${tips.map(t => `<li>${t}</li>`).join('')}</ul>` : ''}
+  <h3>Κι άλλες φωτογραφίες</h3><p class="plinks"><a target="_blank" rel="noopener" href="https://www.instagram.com/explore/tags/${TAGS[id] || 'gudauri'}/">Instagram</a><a target="_blank" rel="noopener" href="https://www.pinterest.com/search/pins/?q=${enc(s.q)}">Pinterest</a><a target="_blank" rel="noopener" href="https://www.google.com/search?tbm=isch&q=${enc(s.q)}">Google</a></p></div>
+  <div class="acts"><a class="go" target="_blank" rel="noopener" href="${mapDir(s.q)}">${IC.nav}Πλοήγηση</a>${s.phone ? `<a class="tel" href="tel:${s.phone}">${IC.call}Κλήση</a>` : ''}${s.site ? `<a target="_blank" rel="noopener" href="${s.site}" aria-label="Ιστοσελίδα">${IC.web}${s.phone ? '' : 'Σελίδα'}</a>` : ''}<a target="_blank" rel="noopener" href="${mapOpen(s.q)}" aria-label="Άνοιγμα στο Google Maps">${IC.pin}${s.phone || s.site ? '' : 'Google Maps'}</a></div>`;
+}
+function itemHtml(day, i) {
+  const d = DAYOF[day], it = d.items[i], all = dayItems(d).filter(x => !x.ex), j = all.findIndex(x => x.i === i), nx = all[j + 1];
+  const when = `${dname(day)}, ${it.tm}${it.dur ? `, ${it.dur}` : ''}`;
+  const foot = nx ? `<button class="nextst" data-item="${day}:${nx.i}"><small>Μετά, στις ${nx.tm}</small><b>${nx.t}</b>${IC.chev}</button>` : '';
+  if (it.s) return spotHtml(it.s, { title: it.t, x: it.x, tips: it.tips, when }).replace('<h3>Κι άλλες', foot + '<h3>Κι άλλες');
+  return `<figure class="gal gal-i">${IC[it.ic] || IC.pin}</figure><div class="sb"><h2>${it.t}</h2><p class="when">${when}</p>${it.x ? `<p class="sb-x">${it.x}</p>` : ''}${it.tips ? `<h3>Καλό να ξέρεις</h3><ul class="tips">${it.tips.map(t => `<li>${t}</li>`).join('')}</ul>` : ''}${foot}</div>`;
+}
+const extraHtml = id => { const e = EXTRAS.find(x => x.id === id); return spotHtml(e.s, { extra: e, title: e.n, x: e.x, when: `${dname(e.d)}, ${tmLabel(e.tm)}` }); };
+const sosHtml = () => `<div class="sb sb-sos"><h2>Έκτακτη ανάγκη</h2><a class="c112" href="tel:112">${IC.call}<span><b>Κάλεσε 112</b><small>Ασθενοφόρο, αστυνομία, πυροσβεστική</small></span></a><h3>Τι λες</h3><ul class="tips"><li>Πού είσαι: «Gudauri, ski resort» ή τη διεύθυνση του καταλύματος.</li><li>Στην πίστα, ειδοποίησε πρώτα τον υπάλληλο στο πιο κοντινό λιφτ. Η ομάδα διάσωσης φτάνει πιο γρήγορα.</li><li>Μετά πάρε την ασφαλιστική σου. Το τηλέφωνο είναι στο συμβόλαιο.</li></ul><h3>Ελληνικές αρχές</h3>${telList(PHONES.slice(1, 3))}</div>`;
+
+/* ============ ΑΝΟΙΓΜΑ / ΚΛΕΙΣΙΜΟ, με το «πίσω» του κινητού ============ */
+let over = null, lastFocus = null;
+const inert = v => ['#view', '#nav', '#top'].forEach(s => { $(s).inert = v; });
+function pushOver(kind) { $('#toast').classList.remove('show'); if (!over) { lastFocus = document.activeElement; history.pushState({ over: 1 }, ''); } over = kind; document.body.classList.add('lock'); inert(true); }
+function openSheet(html) {
+  const sh = $('#sheet'), card = $('.sheet-card'), swap = over === 'sheet';
+  if (over === 'full') hideFull();
+  const put = () => { $('#sheet-body').innerHTML = html; card.scrollTop = 0; };
+  if (swap && !reduce) { card.classList.remove('swap'); void card.offsetWidth; card.classList.add('swap'); }
+  put(); pushOver('sheet'); card.style.transform = '';
+  if (sh.hidden) { sh.hidden = false; void sh.offsetWidth; sh.classList.add('open'); }
+  card.focus({ preventScroll: true });
+}
+function hideSheet() { const sh = $('#sheet'); sh.classList.remove('open'); $('.sheet-card').style.transform = ''; setTimeout(() => { if (!sh.classList.contains('open')) sh.hidden = true; }, reduce ? 0 : 320); }
+function hideFull() { const f = $('#full'); stopStory(); f.classList.remove('open'); setTimeout(() => { if (!f.classList.contains('open')) { f.hidden = true; f.innerHTML = ''; } }, reduce ? 0 : 280); }
+function dismiss() { if (!over) return; over === 'sheet' ? hideSheet() : hideFull(); over = null; document.body.classList.remove('lock'); inert(false); if (lastFocus && lastFocus.isConnected) lastFocus.focus({ preventScroll: true }); render(true); }
+const close = () => { if (over) history.back(); };
+function openFull(html, cls) { const f = $('#full'); if (over === 'sheet') hideSheet(); f.className = 'full ' + cls; f.innerHTML = html; f.hidden = false; void f.offsetWidth; f.classList.add('open'); pushOver('full'); f.focus({ preventScroll: true }); }
+
+let toastT; function toast(m, act) { const t = $('#toast'); t.innerHTML = `<span>${m}</span>${act || ''}`; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 3200); }
+
+/* ============ ΙΣΤΟΡΙΑ ============ */
+let st = null;
+function stopStory() { if (st) { cancelAnimationFrame(st.raf); st = null; } }
+function openStory() {
+  openFull(`<div class="sy-bars">${STORY.map(() => '<i><u></u></i>').join('')}</div><button class="ic sy-x" data-close aria-label="Κλείσιμο">${IC.x}</button>
+  ${STORY.map((s, i) => `<section class="sy" data-sy="${i}"><img ${i < 2 ? 'src' : 'data-src'}="${big(s.img)}" style="object-position:${s.pos}" alt=""><div><h2>${s.h}</h2><p>${s.p}</p>${s.end ? `<button class="btn btn-w" data-deck>${IC.star}Διάλεξε ιδέες</button><button class="btn btn-g" data-goday="mon">Δες τις μέρες</button>` : ''}</div></section>`).join('')}
+  <button class="sy-t sy-p" data-syp aria-label="Προηγούμενο"></button><button class="sy-t sy-n" data-syn aria-label="Επόμενο"></button>`, 'story');
+  st = { i: -1, t: 0, hold: false, last: performance.now() }; storyGo(0);
+  const tick = n => { if (!st) return; const dt = Math.min(60, n - st.last); st.last = n; if (!st.hold && !reduce && !document.hidden) st.t += dt; const k = clamp(st.t / 6500, 0, 1), u = $$('.sy-bars u')[st.i]; if (u) u.style.transform = `scaleX(${reduce ? 1 : k})`; if (k >= 1 && st.i < STORY.length - 1) storyGo(st.i + 1); if (st) st.raf = requestAnimationFrame(tick); };
+  st.raf = requestAnimationFrame(tick);
+}
+function storyGo(i) {
+  if (!st || i < 0) return; if (i >= STORY.length) return; st.i = i; st.t = 0;
+  $$('.sy').forEach((s, j) => { s.classList.toggle('on', j === i); s.inert = j !== i; if (Math.abs(j - i) <= 1) { const im = $('img', s); if (im.dataset.src) { im.src = im.dataset.src; delete im.dataset.src; } } });
+  $$('.sy-bars u').forEach((u, j) => { u.style.transform = `scaleX(${j < i ? 1 : 0})`; });
 }
 
-/* ---------- ΔΡΟΜΟΛΟΓΗΣΗ ---------- */
-const ROUTES = { days: viewDays, map: viewMap, extras: viewExtras, cost: viewCost, guide: viewGuide };
-let route = 'days';
-function render(keep = true) {
-  const h = (location.hash || '#/days').slice(2);
-  const prev = route; route = ROUTES[h] ? h : 'days';
-  const y = window.scrollY;
-  $('#view').innerHTML = ROUTES[route]();
-  document.querySelectorAll('#nav a').forEach(a => { const on = a.dataset.r === route; a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
-  const n = exOn().length, b = $('#exBadge'); b.hidden = !n; b.textContent = n;
-  window.scrollTo(0, keep && prev === route ? y : 0);
-  if (deferred && $('#inst')) $('#inst').hidden = false;
-  if (route === 'map') setTimeout(initMap, 0);
-  if (route === 'days') { const on = $('.dt.on'); if (on) on.scrollIntoView({ inline: 'center', block: 'nearest' }); }
+/* ============ SWIPE ============ */
+let dk = null;
+function openDeck() {
+  dk = { l: EXTRAS.filter(e => !S.ex[e.id]), i: 0, yes: [], hist: [] };
+  if (!dk.l.length) dk.l = EXTRAS.slice();
+  openFull(`<div class="dk-h"><span id="dkN"></span><button class="ic" data-close aria-label="Κλείσιμο">${IC.x}</button></div><div class="dk-s" id="dkS"></div><div class="dk-b"><button class="dk-no" data-dk="0" aria-label="Άσε">${IC.x}<small>Άσε</small></button><button class="dk-un" data-dkun aria-label="Αναίρεση">${IC.back}</button><button class="dk-yes" data-dk="1" aria-label="Ψήνομαι">${IC.check}<small>Ψήνομαι</small></button></div>`, 'deck');
+  drawDeck();
 }
-window.addEventListener('hashchange', () => { closeSheet(); render(false); });
+const dkCard = (e, n) => `<article class="dc" style="--n:${n};--c:${CATC[e.cat]}"><span class="dc-i ${isNight(e) ? 'nite' : ''}"><img ${pi(exPic(e), big)} alt="" draggable="false">${isNight(e) ? IC.music : ''}</span><div><small>${IC[CATI[e.cat]]}${CATS[e.cat]}</small><h2>${e.n}</h2><p>${e.x}</p><p class="dc-m"><b>${eurTag(e)}</b><span>${dname(e.d)}, ${tmLabel(e.tm)}</span></p></div><em class="y">Ψήνομαι</em><em class="n">Άσε</em></article>`;
+function drawDeck() {
+  const s = $('#dkS'); if (!s) return; const l = dk.l.slice(dk.i, dk.i + 3);
+  $('#dkN').textContent = dk.i < dk.l.length ? `${dk.i + 1} από ${dk.l.length}` : 'Έτοιμο';
+  $('.dk-un').disabled = !dk.hist.length;
+  if (!l.length) {
+    const on = exOn(), g = on.reduce((a, e) => a + (e.g || 0), 0); $('.dk-b').hidden = true;
+    s.innerHTML = `<div class="dk-end"><h2>${on.length ? `Ψήνεσαι για ${on.length}` : 'Δεν διάλεξες κάτι'}</h2>${on.length ? `<ul>${on.map(e => `<li><img ${pi(exPic(e), small)} alt=""><span><b>${e.n}</b><small>${dname(e.d)}, ${eurTag(e)}</small></span></li>`).join('')}</ul><p>${g ? `Μαζί ~${eur(g)} € το άτομο.` : ''}</p><button class="btn btn-w" data-share>${IC.share}Στείλ' το στην παρέα</button>` : '<p>Μπορείς να ξαναπεράσεις τις ιδέες όποτε θες.</p>'}<button class="btn btn-g" data-close>Κλείσιμο</button></div>`; return;
+  }
+  s.innerHTML = l.map(dkCard).reverse().join(''); drag(s.lastElementChild);
+}
+function dkGo(yes, el = $('#dkS .dc:last-child'), vx = 0) {
+  const e = dk && dk.l[dk.i]; if (!e || !el || dk.busy) return; dk.busy = true; buzz(yes ? 14 : 6);
+  dk.hist.push([e.id, !!S.ex[e.id]]); if (yes) S.ex[e.id] = true; save();
+  el.style.transition = reduce ? 'none' : 'transform .32s cubic-bezier(.4,0,.8,.6),opacity .32s'; el.style.transform = `translate(${yes ? 130 : -130}%,${-20 + vx}px) rotate(${yes ? 18 : -18}deg)`; el.style.opacity = 0; el.style.setProperty(yes ? '--y' : '--no', 1);
+  $$('#dkS .dc').slice(0, -1).forEach(c => c.style.setProperty('--n', c.style.getPropertyValue('--n') - 1));
+  setTimeout(() => { if (!dk) return; dk.i++; dk.busy = false; drawDeck(); }, reduce ? 0 : 270);
+}
+function drag(c) {
+  if (!c) return; let x0, y0, dx = 0, id = null;
+  c.addEventListener('pointerdown', e => { if (dk.busy) return; id = e.pointerId; x0 = e.clientX; y0 = e.clientY; dx = 0; c.setPointerCapture(id); c.style.transition = 'none'; });
+  c.addEventListener('pointermove', e => { if (e.pointerId !== id) return; dx = e.clientX - x0; const dy = (e.clientY - y0) * .35; c.style.transform = `translate(${dx}px,${dy}px) rotate(${dx / 18}deg)`; c.style.setProperty('--y', clamp(dx / 90, 0, 1)); c.style.setProperty('--no', clamp(-dx / 90, 0, 1)); });
+  const up = e => { if (e.pointerId !== id) return; id = null; if (Math.abs(dx) > 90 && e.type === 'pointerup') return dkGo(dx > 0, c); c.style.transition = 'transform .35s cubic-bezier(.2,1.4,.4,1)'; c.style.transform = ''; c.style.setProperty('--y', 0); c.style.setProperty('--no', 0); };
+  c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
+}
 
-function setDay(id, dir) {
-  S.day = id; save(); render(false);
-  const p = $('#dayPane'); if (p && !reduce && dir) p.classList.add(dir > 0 ? 'from-r' : 'from-l');
+/* ============ ΚΟΙΝΟΠΟΙΗΣΗ ============ */
+const pickUrl = () => `${SITE}#/pick/${exOn().map(e => e.id).join('.')}`;
+function share() {
+  const on = exOn(); if (!on.length) return toast('Διάλεξε πρώτα κάτι από τις ιδέες');
+  const text = `Για Γεωργία ψήνομαι για: ${on.map(e => e.n).join(', ')}. Εσύ;`, url = pickUrl();
+  if (navigator.share) return navigator.share({ title: 'Γεωργία 2027', text, url }).catch(() => {});
+  const full = enc(text + ' ' + url);
+  openSheet(`<div class="sb sb-sos"><h2>Στείλ' το στην παρέα</h2><p>${text}</p><div class="shs"><a class="btn wide" target="_blank" rel="noopener" href="https://wa.me/?text=${full}">WhatsApp</a><a class="btn wide" href="viber://forward?text=${full}">Viber</a><button class="btn btn-ink wide" data-copy="${url}">Αντιγραφή link</button></div></div>`);
 }
+function picked(ids) {
+  const l = ids.split('.').map(i => EXTRAS.find(e => e.id === i)).filter(Boolean); history.replaceState(null, '', '#/extras'); render();
+  if (!l.length) return;
+  openSheet(`<div class="sb sb-sos"><h2>Ένας φίλος ψήνεται για ${l.length === 1 ? 'αυτό' : `αυτά τα ${l.length}`}</h2><ul class="plist">${l.map(e => `<li><img ${pi(exPic(e), small)} alt=""><span><b>${e.n}</b><small>${dname(e.d)}, ${eurTag(e)}</small></span>${S.ex[e.id] ? `<i>${IC.check}κι εσύ</i>` : ''}</li>`).join('')}</ul><button class="tog" data-addall="${l.map(e => e.id).join('.')}">${IC.plus}<span>Ψήνομαι κι εγώ, βάλ' τα όλα</span></button><button class="btn wide" data-deck>Θέλω να διαλέξω μόνος μου</button></div>`);
+}
+
+/* ============ ΚΑΙΡΟΣ ============ */
+const WX = c => c < 2 ? 'Καθαρός' : c < 4 ? 'Συννεφιά' : c < 50 ? 'Ομίχλη' : c < 70 ? (c > 65 ? 'Παγωμένη βροχή' : 'Βροχή') : c < 80 ? 'Χιόνι' : c < 83 ? 'Μπόρες' : c < 90 ? 'Χιόνι' : 'Καταιγίδα';
+function drawWx(w) {
+  const el = $('#wx'); if (!el || !w) return;
+  const f = (d, n, sn) => `<div><small>${n}</small><b>${Math.round(d.current.temperature_2m)}°</b><span>${WX(d.current.weather_code)}${sn ? `, αέρας ${Math.round(d.current.wind_speed_10m)} km/h` : ''}</span>${sn ? `<em>${d.daily.snowfall_sum.reduce((a, b) => a + (b || 0), 0) >= 1 ? `${Math.round(d.daily.snowfall_sum.reduce((a, b) => a + (b || 0), 0))} cm φρέσκο σε 3 μέρες` : 'Χωρίς νέο χιόνι σε 3 μέρες'}</em>` : ''}</div>`;
+  el.innerHTML = `<section class="sec"><h2>Ο καιρός εκεί</h2></section><div class="wx">${f(w[0], 'Γκουνταούρι, 2.200 μ.', 1)}${f(w[1], 'Τιφλίδα')}</div><p class="fine">${Date.now() - w.at < 36e5 ? 'Τώρα' : 'Τελευταία ενημέρωση ' + new Date(w.at).toLocaleString('el', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })}, από το Open-Meteo.</p>`;
+}
+let wx = null; try { wx = JSON.parse(localStorage.getItem('g27wx')); } catch (e) {}
+async function loadWx() {
+  drawWx(wx); if (wx && Date.now() - wx.at < 30 * 6e4) return;
+  try { const r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=42.4775,41.6929&longitude=44.479,44.8082&elevation=2200,450&current=temperature_2m,weather_code,wind_speed_10m&daily=snowfall_sum&forecast_days=3&timezone=Asia%2FTbilisi'); const j = await r.json(); if (!Array.isArray(j)) return; wx = { 0: j[0], 1: j[1], at: Date.now() }; try { localStorage.setItem('g27wx', JSON.stringify(wx)); } catch (e) {} drawWx(wx); } catch (e) {}
+}
+
+/* ============ ΧΙΟΝΙ ============ */
+let snowRaf = 0;
+function snow() {
+  cancelAnimationFrame(snowRaf); const c = $('#snow'); if (!c || reduce) return;
+  const g = c.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1), W = c.width = c.offsetWidth * dpr, H = c.height = c.offsetHeight * dpr;
+  const fl = Array.from({ length: 46 }, () => ({ x: Math.random() * W, y: Math.random() * H, r: (.7 + Math.random() * 2) * dpr, v: (.25 + Math.random() * .7) * dpr, p: Math.random() * 6 }));
+  const f = t => { if (!c.isConnected) return; snowRaf = requestAnimationFrame(f); if (over || scrollY > innerHeight) return; g.clearRect(0, 0, W, H); g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); fl.forEach(s => { s.y += s.v; s.x += Math.sin(t / 1400 + s.p) * .3 * dpr; if (s.y > H) { s.y = -5; s.x = Math.random() * W; } g.moveTo(s.x + s.r, s.y); g.arc(s.x, s.y, s.r, 0, 7); }); g.fill(); };
+  snowRaf = requestAnimationFrame(f);
+}
+
+/* ============ ΔΡΟΜΟΛΟΓΗΣΗ ============ */
+const TABS = [['home', 'home', 'Αρχική'], ['days', 'days', 'Μέρες'], ['map', 'map', 'Χάρτης'], ['extras', 'star', 'Ιδέες'], ['more', 'more', 'Χρήσιμα']];
+const R = { home: [viewHome, 'Γεωργία 2027'], days: [viewDays, 'Μέρες'], map: [viewMap, 'Χάρτης'], extras: [viewExtras, 'Ιδέες'], more: [viewMore, 'Χρήσιμα'], cost: [viewCost, 'Κόστος', 'more'], check: [viewCheck, 'Τι να πάρω', 'more'], docs: [viewDocs, 'Ταυτότητα και ασφάλεια', 'more'], phones: [viewPhones, 'Τηλέφωνα', 'more'], road: [viewRoad, 'Στον δρόμο', 'more'], food: [viewFood, 'Τι θα φάμε', 'more'], install: [viewInstall, 'Στο κινητό σου', 'more'], about: [viewAbout, 'Πηγές και φωτογραφίες', 'more'] };
+const OLD = { guide: 'more', '': 'home' };
+let route = null, deferred = null;
+const hashRoute = () => { const h = location.hash.replace(/^#\/?/, ''); return R[h] ? h : OLD[h] || 'home'; };
+$('#nav').insertAdjacentHTML('beforeend', TABS.map(t => `<a href="#/${t[0]}" data-tab="${t[0]}">${IC[t[1]]}<span>${t[2]}</span>${t[0] === 'extras' ? '<em id="badge" hidden></em>' : ''}</a>`).join(''));
+$('#topBack').innerHTML = IC.back; $('.sheet-top .ic').innerHTML = IC.x;
+function chrome() {
+  const tab = R[route][2] || route, i = TABS.findIndex(t => t[0] === tab);
+  $('#nav').style.setProperty('--i', i); $$('#nav a').forEach(a => { const on = a.dataset.tab === tab; a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
+  $('#topTitle').textContent = R[route][1]; $('#topBack').hidden = !R[route][2]; document.body.dataset.route = route;
+  const n = exOn().length; $('#badge').hidden = !n; $('#badge').textContent = n; onScroll();
+}
+function render(keep) {
+  const same = keep && route === hashRoute(), y = scrollY, rs = same ? $$('.rail').map(r => r.scrollLeft) : [];
+  route = hashRoute();
+  if (same && route === 'map') return chrome();
+  $('#view').innerHTML = R[route][0](); chrome();
+  if (!same) scrollTo(0, 0); else { scrollTo(0, y); $$('.rail').forEach((r, i) => { r.scrollLeft = rs[i] || 0; }); }
+  const sel = dayX(curDay()); if (route === 'home' || route === 'days') riderX == null ? placeRider(sel) : (placeRider(riderX), moveRider(sel));
+  if (route === 'home') { if (same) $('.hh').classList.add('still'); snow(); loadWx(); }
+  if (route === 'map') initMap();
+  if (route === 'days' && !same && during()) { const n = $('.st.now'); if (n) setTimeout(() => n.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' }), 400); }
+  if (route === 'install') offState();
+}
+const depth = r => R[r] && R[r][2] ? 10 : TABS.findIndex(t => t[0] === r);
+function trans(fn, to) {
+  if (!document.startViewTransition || reduce || document.hidden) return fn();
+  document.documentElement.dataset.dir = depth(to) >= depth(route) ? 'f' : 'b';
+  try { document.startViewTransition(fn); } catch (e) { fn(); }
+}
+function go(r) {
+  if (over) { over === 'sheet' ? hideSheet() : hideFull(); over = null; document.body.classList.remove('lock'); inert(false); history.replaceState(null, '', '#/' + r); return trans(() => render(), r); }
+  if (r === route) return scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+  history.pushState(null, '', '#/' + r); trans(() => render(), r);
+}
+addEventListener('popstate', () => {
+  if (over) return dismiss();
+  const p = location.hash.match(/^#\/pick\/([\w.]+)/); if (p) return picked(p[1]);
+  const to = hashRoute(); if (to !== route) trans(() => render(), to);
+});
+
+/* ============ ΜΕΡΑ: αλλαγή ============ */
+function setDay(id, viaDrag) {
+  const a = DAYS.findIndex(d => d.id === curDay()), b = DAYS.findIndex(d => d.id === id); if (a === b && !viaDrag) return;
+  S.day = id; save(); buzz();
+  $$('.prof-d button').forEach(x => { const on = x.dataset.day === id; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
+  moveRider(dayX(id));
+  if (route === 'home') { const p = $('#peek'); p.innerHTML = dayPeek(id); if (!reduce) p.firstElementChild.animate([{ opacity: 0, transform: `translateX(${b > a ? 26 : -26}px)` }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)' }); return; }
+  const p = $('#pane'); p.innerHTML = dayPane(id); p.style.transform = ''; scrollTo(0, 0);
+  if (!reduce) p.animate([{ opacity: .2, transform: `translateX(${b > a ? 60 : -60}px)` }, { opacity: 1, transform: 'none' }], { duration: 360, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  onScroll();
+}
+/* σύρσιμο ανάμεσα στις μέρες: ακολουθεί το δάχτυλο */
+let sw = null;
+$('#view').addEventListener('touchstart', e => { sw = route === 'days' && e.touches.length === 1 && !e.target.closest('.rail,.dstrip') ? { x: e.touches[0].clientX, y: e.touches[0].clientY, d: 0, lock: null } : null; }, { passive: true });
+$('#view').addEventListener('touchmove', e => {
+  if (!sw) return; const dx = e.touches[0].clientX - sw.x, dy = e.touches[0].clientY - sw.y;
+  if (sw.lock === null && Math.hypot(dx, dy) > 10) sw.lock = Math.abs(dx) > Math.abs(dy) * 1.4; if (!sw.lock) return;
+  if (e.cancelable) e.preventDefault(); const i = DAYS.findIndex(d => d.id === curDay()), edge = (dx > 0 && !i) || (dx < 0 && i === 6); sw.d = dx * (edge ? .25 : .85); sw.edge = edge; $('#pane').style.transform = `translateX(${sw.d}px)`;
+}, { passive: false });
+const swEnd = () => { if (!sw) return; const s = sw; sw = null; if (!s.lock) return; const p = $('#pane'), i = DAYS.findIndex(d => d.id === curDay()); if (!s.edge && Math.abs(s.d) > 64) return setDay(DAYS[i + (s.d < 0 ? 1 : -1)].id, true); p.animate([{ transform: p.style.transform }, { transform: 'none' }], { duration: 220, easing: 'ease-out' }); p.style.transform = ''; };
+$('#view').addEventListener('touchend', swEnd); $('#view').addEventListener('touchcancel', swEnd);
+
+/* ============ ΚΥΛΙΣΗ: γραμμή προόδου μέρας, μπάρα πάνω ============ */
+let tick = false;
+function onScroll() {
+  tick = false; document.body.classList.toggle('scrolled', scrollY > 40);
+  if (route === 'home') { const im = $('.hh-img'); if (im && !reduce && scrollY < innerHeight) im.style.translate = `0 ${scrollY * .28}px`; }
+  if (route === 'days') { const w = $('.tlw'); if (w) { const r = w.getBoundingClientRect(), mid = innerHeight * .55; w.style.setProperty('--p', clamp(mid - r.top, 0, r.height) + 'px'); $$('.st', w).forEach(s => s.classList.toggle('hit', s.getBoundingClientRect().top + 30 < mid)); } }
+}
+addEventListener('scroll', () => { if (!tick) { tick = true; requestAnimationFrame(onScroll); } }, { passive: true });
+document.addEventListener('scroll', e => { const s = e.target; if (!s.classList || !s.classList.contains('gal-s')) return; const i = Math.round(s.scrollLeft / s.clientWidth); $$('.dots i', s.parentNode).forEach((d, j) => d.classList.toggle('on', i === j)); }, true);
+
+/* ============ ΠΛΑΝΟ ============ */
+function clash(e) { const m = t => +t.slice(0, 2) * 60 + +t.slice(3); return exOn().find(o => o.id !== e.id && o.d === e.d && Math.abs(m(o.tm) - m(e.tm)) < 75); }
 function toggleEx(id) {
-  S.ex[id] = !S.ex[id]; save();
-  const e = EXTRAS.find(x => x.id === id);
-  toast(S.ex[id] ? `${IC.check}Μπήκε στο πλάνο: ${dname(e.d)} ${e.tm}` : 'Βγήκε από το πλάνο');
-  render();
-  if (!$('#sheet').hidden && $('#sheet-body .tog[data-ex]')) $('#sheet-body').innerHTML = extraSheet(id);
+  const e = EXTRAS.find(x => x.id === id); S.ex[id] = !S.ex[id]; save(); buzz(S.ex[id] ? 14 : 6);
+  const c = S.ex[id] && clash(e);
+  toast(S.ex[id] ? (c ? `Μπήκε ${dname(e.d)} ${tmLabel(e.tm)}. Πέφτει κοντά με «${c.n}»` : `Μπήκε στο πλάνο: ${dname(e.d)} ${tmLabel(e.tm)}`) : 'Βγήκε από το πλάνο', S.ex[id] && !over ? `<button data-goday="${e.d}">Δες το</button>` : '');
+  if (over === 'sheet') { const b = $('.tog[data-ex]'); if (b) { const t = document.createElement('div'); t.innerHTML = extraHtml(id); b.replaceWith($('.tog', t)); } }
+  $$(`.xc-a[data-ex="${id}"]`).forEach(b => { b.innerHTML = S.ex[id] ? IC.check : IC.plus; b.setAttribute('aria-pressed', !!S.ex[id]); b.closest('.xc').classList.toggle('on', !!S.ex[id]); if (!reduce) b.animate([{ transform: 'scale(.6)' }, { transform: 'scale(1.18)' }, { transform: 'scale(1)' }], { duration: 300 }); });
+  const pb = $('#pbar'); if (pb) pb.innerHTML = pickBar();
+  if (route === 'days' && !over) { const y = scrollY; $('#pane').innerHTML = dayPane(curDay()); scrollTo(0, y); }
+  chrome();
 }
+function countTo(el, to) { const a = +el.textContent, t0 = performance.now(); if (reduce || a === to) return void (el.textContent = to); const f = t => { const k = clamp((t - t0) / 500, 0, 1); el.textContent = Math.round(a + (to - a) * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); }
+function costChange(fn) { const a = $('#totE').textContent; fn(); save(); render(true); const el = $('#totE'), to = eur(total().all); el.textContent = a; countTo(el, to); }
 
+/* ============ ΠΑΤΗΜΑΤΑ ============ */
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-area],[data-cat],[data-close],[data-day],[data-item],[data-extra],[data-ex],[data-spot],[data-reg],[data-mode],#sosBtn,#sheetBack,#inst');
-  if (!t) return;
-  if (t.dataset.area) { S.area = t.dataset.area; save(); document.querySelectorAll('[data-area]').forEach(b => b.classList.toggle('on', b === t)); return lmap && lmap.flyToBounds(AREAS[S.area][1], { padding: [16, 16], duration: reduce ? 0 : .8 }); }
-  if (t.dataset.cat) { S.cat = t.dataset.cat; save(); return render(); }
-  if (t.matches('[data-close]')) return closeSheet();
-  if (t.id === 'sheetBack') return back();
-  if (t.id === 'sosBtn') return openSheet(sosSheet());
-  if (t.id === 'inst') return deferred && deferred.prompt();
-  if (t.dataset.day) { const a = DAYS.findIndex(d => d.id === currentDay()), b = DAYS.findIndex(d => d.id === t.dataset.day); return setDay(t.dataset.day, b - a); }
-  if (t.dataset.item) { const [d, i] = t.dataset.item.split(':'); return openSheet(itemSheet(d, +i)); }
-  if (t.dataset.extra) return openSheet(extraSheet(t.dataset.extra));
-  if (t.dataset.ex) return toggleEx(t.dataset.ex);
-  if (t.dataset.spot) return openSheet(spotSheet(t.dataset.spot), true);
-  if (t.dataset.reg) return openSheet(regionSheet(t.dataset.reg));
-  if (t.dataset.mode) { S.mode = t.dataset.mode; save(); return render(); }
+  const t = e.target.closest('a[href^="#/"],[data-close],[data-day],[data-goday],[data-item],[data-extra],[data-ex],[data-spot],[data-set],[data-mode],[data-story],[data-deck],[data-dk],[data-dkun],[data-share],[data-copy],[data-addall],[data-syp],[data-syn],#sosBtn,#topBack,#inst');
+  if (!t) return; const d = t.dataset;
+  if (t.matches('a[href^="#/"]')) { e.preventDefault(); return go(t.getAttribute('href').slice(2)); }
+  if ('close' in d) return close();
+  if (d.goday) { S.day = d.goday; save(); return route === 'days' && !over ? setDay(d.goday) : go('days'); }
+  if (d.day) return setDay(d.day);
+  if (d.item) { const [a, i] = d.item.split(':'); return openSheet(itemHtml(a, +i)); }
+  if (d.extra) return openSheet(extraHtml(d.extra));
+  if (d.ex) return toggleEx(d.ex);
+  if (d.spot) { if (d.i != null && +d.i !== mSel) return selMark(+d.i, true); const x = EXTRAS.find(z => z.s === d.spot); return openSheet(x && S.mapset !== 'tue' && S.mapset !== 'sat' && d.spot !== 'gud' && d.spot !== 'bridgeD' ? extraHtml(x.id) : spotHtml(d.spot)); }
+  if (d.set) return setMap(d.set);
+  if (d.mode) return costChange(() => { S.mode = d.mode; });
+  if ('story' in d) return openStory();
+  if ('deck' in d) return openDeck();
+  if (d.dk) return dkGo(d.dk === '1');
+  if ('dkun' in d) { const h = dk.hist.pop(); if (h && !dk.busy) { S.ex[h[0]] = h[1]; save(); dk.i--; drawDeck(); } return; }
+  if ('share' in d) return share();
+  if (d.copy) return navigator.clipboard.writeText(d.copy).then(() => toast('Το link αντιγράφηκε'), () => toast('Δεν έγινε αντιγραφή. Κράτα πατημένο το link στη μπάρα.'));
+  if (d.addall) { d.addall.split('.').forEach(i => { S.ex[i] = true; }); save(); toast('Μπήκαν όλα στο πλάνο'); return close(); }
+  if ('syp' in d) return storyGo(st.i - 1);
+  if ('syn' in d) return st.i < STORY.length - 1 ? storyGo(st.i + 1) : close();
+  if (t.id === 'sosBtn') return openSheet(sosHtml());
+  if (t.id === 'topBack') return history.length > 1 && history.state !== undefined && route && R[route][2] ? go(R[route][2]) : go('home');
+  if (t.id === 'inst' && deferred) { deferred.prompt(); deferred = null; t.hidden = true; }
 });
 document.addEventListener('change', e => {
-  if (e.target.id === 'outfit') { S.outfit = e.target.checked; save(); render(); }
-  if (e.target.dataset.ck) { S.ck[e.target.dataset.ck] = e.target.checked; save(); const det = e.target.closest('details'), all = det.querySelectorAll('input'); det.querySelector('summary .cnt').textContent = [...all].filter(i => i.checked).length + '/' + all.length; }
+  if (e.target.id === 'outfit') costChange(() => { S.outfit = e.target.checked; });
+  const k = e.target.dataset.ck; if (k) { S.ck[k] = e.target.checked; save(); buzz(); $('.ring-v').style.strokeDashoffset = 1 - ckDone() / ckAll.length; $('#ckn').textContent = `${ckDone()} από ${ckAll.length}`; }
 });
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') closeSheet();
-  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('g.pin')) { e.preventDefault(); openSheet(regionSheet(e.target.dataset.reg)); }
+  if (e.key === 'Escape') return close();
+  if (over === 'full' && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { const r = e.key === 'ArrowRight'; st ? storyGo(st.i + (r ? 1 : -1)) : dk && dkGo(r); }
 });
+['pointerdown', 'pointerup', 'pointercancel'].forEach(n => $('#full').addEventListener(n, () => { if (st) st.hold = n === 'pointerdown'; }));
+/* κλείσιμο φύλλου με σύρσιμο κάτω */
+{ const c = $('.sheet-card'); let y0 = null, d = 0;
+  c.addEventListener('touchstart', e => { y0 = c.scrollTop <= 0 && !e.target.closest('.gal-s') || e.target.closest('.sheet-top') ? e.touches[0].clientY : c.scrollTop <= 0 ? e.touches[0].clientY : null; d = 0; }, { passive: true });
+  c.addEventListener('touchmove', e => { if (y0 == null) return; d = e.touches[0].clientY - y0; if (d > 6 && c.scrollTop <= 0) { if (e.cancelable) e.preventDefault(); c.style.transition = 'none'; c.style.transform = `translateY(${d}px)`; } else if (d < 0) y0 = null; }, { passive: false });
+  const end = () => { c.style.transition = ''; if (y0 != null && d > 110) close(); else c.style.transform = ''; y0 = null; };
+  c.addEventListener('touchend', end); c.addEventListener('touchcancel', end); }
 
-/* γκαλερί: τελείες */
-document.addEventListener('scroll', e => { const sl = e.target; if (!sl.classList || !sl.classList.contains('slides')) return; const i = Math.round(sl.scrollLeft / sl.clientWidth); sl.parentNode.querySelectorAll('.dots i').forEach((d, j) => d.classList.toggle('on', i === j)); }, true);
-
-/* σύρσιμο: αλλαγή μέρας και κλείσιμο φύλλου */
-let sx = 0, sy = 0, st = 0;
-$('#view').addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = Date.now(); }, { passive: true });
-$('#view').addEventListener('touchend', e => {
-  if (route !== 'days' || e.target.closest('.strip,.pills,.slides')) return;
-  const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
-  if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.6 && Date.now() - st < 600) {
-    const i = DAYS.findIndex(d => d.id === currentDay()), j = i + (dx < 0 ? 1 : -1);
-    if (DAYS[j]) setDay(DAYS[j].id, dx < 0 ? 1 : -1);
-  }
-}, { passive: true });
-const card = $('.sheet-card'); let gy0 = null;
-card.addEventListener('touchstart', e => { gy0 = card.scrollTop <= 0 ? e.touches[0].clientY : null; }, { passive: true });
-card.addEventListener('touchmove', e => { if (gy0 == null) return; const d = e.touches[0].clientY - gy0; if (d > 0) card.style.transform = `translateY(${d}px)`; }, { passive: true });
-card.addEventListener('touchend', e => { if (gy0 == null) return; const d = e.changedTouches[0].clientY - gy0; gy0 = null; if (d > 110) closeSheet(); else card.style.transform = ''; });
-
-/* αντίστροφη μέτρηση */
-function tick() {
-  const ms = new Date('2027-02-01T21:45:00+02:00') - Date.now(), el = $('#count');
-  if (ms <= 0) { el.textContent = Date.now() < new Date('2027-02-07T12:00:00+02:00').getTime() ? 'Είμαστε εκεί' : 'Καλή επιστροφή'; return; }
-  const d = Math.floor(ms / 864e5), h = Math.floor(ms % 864e5 / 36e5);
-  el.textContent = d ? `σε ${d} μέρες` : `σε ${h} ώρες`;
-}
-tick(); setInterval(tick, 60000);
-
-/* PWA */
-let deferred = null;
-window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; if ($('#inst')) $('#inst').hidden = false; });
-if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
-
-if (!location.hash) history.replaceState(null, '', '#/days');
-render(false);
+/* ============ PWA ============ */
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; const b = $('#inst'); if (b) b.hidden = false; });
+async function offState() { const p = $('#offst'); if (!p) return; let ok = false; try { ok = 'serviceWorker' in navigator && !!(await navigator.serviceWorker.getRegistration())?.active; } catch (e) {} if (p.isConnected) p.textContent = ok ? 'Έχει αποθηκευτεί σε αυτό το κινητό. Ανοίγει και χωρίς σήμα.' : 'Δεν έχει αποθηκευτεί ακόμη για χρήση χωρίς σήμα. Άφησέ το ανοιχτό λίγα δευτερόλεπτα με internet.'; }
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(offState).catch(() => {}));
+setInterval(() => { const c = $('#count'); if (c) c.innerHTML = countdown(); }, 30000);
+history.scrollRestoration = 'manual';
+{ const p = location.hash.match(/^#\/pick\/([\w.]+)/); p ? picked(p[1]) : render(); }
