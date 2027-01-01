@@ -98,6 +98,7 @@ function viewHome() {
   <h2 class="h2">Οι μέρες</h2>
   <nav class="dl" aria-label="Οι μέρες">${DAYS.map(d => `<button data-goday="${d.id}" class="${d.id === today ? 'now' : ''}"><span class="dl-d"><small>${d.s}</small><b>${d.num}</b></span><span><b>${d.t}</b>${d.id === today ? '<small>Σήμερα</small>' : ''}</span><img ${pi(d.img, small)} alt=""></button>`).join('')}</nav>
   <div id="wx"></div>
+  <a class="rcard" href="#/runs"><span><b>Πόσο θα τσουλάμε;</b><small>Μήκη για κάθε πίστα και συνδυασμοί</small></span>${IC.chev}<i>${['tatra', 'soliko', 'frini'].map(k => { const x = runOf(k); return `<u><em>${x.n}</em><s style="width:${(x.l / RUNS[0].l * 50).toFixed(1)}%"></s><strong>${km(x.l)} km</strong></u>`; }).join('')}</i></a>
   <h2 class="h2">Χρήσιμα</h2>
   <nav class="ug" aria-label="Χρήσιμα">${USE.map(u => `<a href="#/${u[0]}">${IC[u[1]]}<b>${u[2]}</b><small>${u[3]()}</small></a>`).join('')}</nav>
   <p class="hl"><a href="#/install">Βάλ' το στο κινητό σου</a><a href="#/about">Πηγές και φωτογραφίες</a></p></div>`;
@@ -118,7 +119,7 @@ function row(d, it, st) {
   const th2 = it.k === 'board' ? { wed: 'piste', thu: 'wUns', fri: 'gud_pano' }[d.id] : thumb;
   return `<li class="st st-${it.k} ${st}" ${it.ex ? `style="--c:${CATC[it.cat]}"` : ''}><button ${attr}><time>${tmLabel(it.tm) === it.tm ? it.tm : '00:00'}</time><span class="nd">${ic}</span><span class="st-b"><b>${it.t}</b>${it.dur ? `<em>${it.dur}</em>` : ''}${it.ex ? `<em class="ex">Έξτρα, ${eurTag(ex)}</em>` : ''}${it.x ? `<small>${it.x}</small>` : ''}${st === 'now' ? '<strong>Τώρα</strong>' : ''}</span>${th2 ? `<img ${pi(th2, small)} alt="" loading="lazy">` : `<span class="go">${IC.chev}</span>`}</button></li>`;
 }
-const dayMap = id => id === 'mon' || id === 'sun' ? '' : `<button class="btn dmap" data-dmap="${id}">${IC.map}${id === 'tue' || id === 'sat' ? 'Η μέρα στον χάρτη' : 'Πίστες και λιφτ στον χάρτη'}</button>`;
+const dayMap = id => id === 'mon' || id === 'sun' ? '' : `<button class="btn dmap" data-dmap="${id}">${IC.map}${id === 'tue' || id === 'sat' ? 'Η μέρα στον χάρτη' : 'Πίστες και λιφτ στον χάρτη'}</button>${id === 'tue' || id === 'sat' ? '' : `<a class="btn dmap dm2" href="#/runs">${IC.lift}Πόσα km είναι κάθε πίστα</a>`}`;
 function dayPane(id) {
   const d = DAYOF[id], i = DAYS.indexOf(d), its = dayItems(d), n = Date.now(), cur = during() ? nowNext().now : null;
   let last = '', html = '';
@@ -249,7 +250,7 @@ function gLabel(p, html, cls, pr, on, side) {
 function gDraw() {
   if (gLay) Object.values(gLay).forEach(l => l.remove && l.remove());
   gLay = { roads: L.layerGroup().addTo(lmap), pistes: L.layerGroup().addTo(lmap), lifts: L.layerGroup().addTo(lmap), labels: L.layerGroup().addTo(lmap) };
-  const ski = S.gs === 'ski', r = ski && gSel ? GR[gSel] : null, tap = { renderer: lmap.options.renderer };
+  const ski = S.gs === 'ski', r = ski ? gSel ? GR[gSel] : gHot : null, tap = { renderer: lmap.options.renderer };
   GROADS.forEach(x => { L.polyline(x[1].map(gxy), { color: '#fff', weight: x[0] === 't' ? 5 : 3, opacity: .85, interactive: false }).addTo(gLay.roads); L.polyline(x[1].map(gxy), { color: '#6b5f45', weight: x[0] === 't' ? 2.2 : 1.3, opacity: .9, interactive: false }).addTo(gLay.roads); });
   GPISTES.forEach((x, i) => {
     const hot = !r || r.p.includes(i), dim = !ski || !hot || x[1] === 'x', pts = x[2].map(gxy), op = x[1] === 'x' ? .55 : !ski ? .45 : hot ? 1 : .22;
@@ -298,10 +299,11 @@ function setGud(k, first) {
   gPick(0, false, first);
 }
 function gPick(i, scroll, first) {
+  if (i || !first) gHot = null;
   gSel = i; $$('.mc').forEach((c, j) => c.classList.toggle('on', j === i)); gDraw();
   if (scroll) { mIgnore = Date.now() + 700; $('#mcards').scrollTo({ left: $$('.mc')[i].offsetLeft - 16, behavior: reduce ? 'auto' : 'smooth' }); }
   let pts;
-  if (S.gs === 'ski') { const r = GR[i]; pts = r.l ? [...r.p.flatMap(x => GPISTES[x][2]), ...GLIFTS.filter(x => r.l.includes(x.id)).flatMap(x => x.p)] : [...GLIFTS.filter(x => !x.off && !['kobi', 'kob2', 'trus'].includes(x.id)).flatMap(x => x.p), [480, 1900]]; }
+  if (S.gs === 'ski') { const r = gHot || GR[i]; pts = r.l ? [...r.p.flatMap(x => GPISTES[x][2]), ...GLIFTS.filter(x => r.l.includes(x.id)).flatMap(x => x.p)] : [...GLIFTS.filter(x => !x.off && !['kobi', 'kob2', 'trus'].includes(x.id)).flatMap(x => x.p), [480, 1900]]; }
   else { pts = GPOIS.filter(p => p.k === S.gs && p.a === gCards[i].id).map(p => p.p); if (first !== undefined || !scroll && i === 0) pts = GPOIS.filter(p => p.k === S.gs && p.a !== 'slope' && p.a !== 'view').map(p => p.p).concat([[1190, 1800], [440, 1800]]); }
   const b = L.latLngBounds(pts.map(gxy)), o = { paddingTopLeft: [34, 134], paddingBottomRight: [34, 150], maxZoom: 1.6 };
   first || reduce ? (lmap.fitBounds(b, { ...o, animate: false }), gWeights(), gTidy()) : lmap.flyToBounds(b, { ...o, duration: .8 });
@@ -315,7 +317,7 @@ function liftHtml(id) {
   const x = GLIFTS.find(l => l.id === id);
   return sbg(`<h2>${x.n}</h2><p class="when">${x.off ? 'Δεν λειτουργεί' : x.k}</p><p>${x.x}</p>${x.b ? `<dl class="nums"><div><dt>Κάτω</dt><dd>${x.b} μ.</dd></div><div><dt>Πάνω</dt><dd>${x.t} μ.</dd></div><div><dt>Μήκος</dt><dd>${(x.l / 1000).toFixed(1).replace('.', ',')} km</dd></div></dl>` : ''}${x.off ? '' : STATUS + `<a class="btn wide" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${x.ll.join(',')}">${IC.nav}Πλοήγηση ως το λιφτ</a>`}`);
 }
-function pisteHtml(i) { const x = GPISTES[i]; return sbg(`<h2>${x[0] === 'Σύνδεση' ? 'Συνδετική πίστα' : x[0]}</h2><p class="when" style="color:${GC[x[1]]}">${GD[x[1]]}</p><p>${x[0] === 'Pirveli' ? 'Φωτίζεται για το νυχτερινό. Τις τελευταίες σεζόν ήταν Παρασκευή και Σάββατο, 20:00–22:00.' : x[1] === 'i' ? 'Από τις πιο απότομες σημαδεμένες πίστες του Γκουνταούρι.' : x[1] === 'x' ? 'Χωρίς λιφτ, εδώ ανεβαίνουν μόνο με τα πόδια ή με οδηγό.' : x[1] === 'n' ? 'Για ζέσταμα ή για όποιον ξεκινάει τώρα.' : 'Πλατιά και άνετη, για ζέσταμα και ταχύτητα.'}</p>`); }
+function pisteHtml(i) { const ru = RUNS.find(q => q.p.includes(i) && q.id !== 'kud3') || RUNS.find(q => q.p.includes(i)); if (ru) return runHtml(ru.id); const x = GPISTES[i]; return sbg(`<h2>${x[0] === 'Σύνδεση' ? 'Συνδετική πίστα' : x[0]}</h2><p class="when" style="color:${GC[x[1]]}">${GD[x[1]]}</p><p>${x[0] === 'Pirveli' ? 'Φωτίζεται για το νυχτερινό. Τις τελευταίες σεζόν ήταν Παρασκευή και Σάββατο, 20:00–22:00.' : x[1] === 'i' ? 'Από τις πιο απότομες σημαδεμένες πίστες του Γκουνταούρι.' : x[1] === 'x' ? 'Χωρίς λιφτ, εδώ ανεβαίνουν μόνο με τα πόδια ή με οδηγό.' : x[1] === 'n' ? 'Για ζέσταμα ή για όποιον ξεκινάει τώρα.' : 'Πλατιά και άνετη, για ζέσταμα και ταχύτητα.'}</p>`); }
 const gdist = m => m < 100 ? 'δίπλα στο' : `~${m} μ. από το`;
 const poiRow = p => { const i = GPOIS.indexOf(p); return `<button data-poi="${i}"><span><b>${p.n}</b><small>${p.lift ? `${gdist(p.m)} λιφτ ${GLIFTS.find(l => l.id === p.lift).n}` : gName(p.a)}</small></span>${p.own ? `<em>Μένουμε εδώ</em>` : ''}${IC.chev}</button>`; };
 function areaHtml(a, k) { const l = GPOIS.filter(p => p.a === a && p.k === k).sort((x, y) => (y.own || 0) - (x.own || 0) || (x.m || 0) - (y.m || 0)); return sbg(`<h2>${gName(a)}</h2><p class="when">${GAT[a][0]}</p><p>${GAT[a][1]}</p><h3>${GSETS[k][0]}</h3><div class="plist2">${l.map(poiRow).join('')}</div>${k === 'bed' ? '<p class="fine">Οι αποστάσεις είναι σε ευθεία γραμμή. Δεν είναι όλα τα καταλύματα στον χάρτη.</p>' : ''}`); }
@@ -335,6 +337,61 @@ function whereAmI() {
     if (gLay.me) gLay.me.remove(); gLay.me = L.marker(gxy(p), { icon: L.divIcon({ className: 'gme', html: '<i></i>', iconSize: [22, 22] }), zIndexOffset: 2000 }).addTo(lmap); lmap.flyTo(gxy(p), Math.max(lmap.getZoom(), .3)); $('#toast').classList.remove('show');
   }, () => toast('Δεν βρήκα τοποθεσία. Δες αν την επιτρέπεις στον browser.'), { enableHighAccuracy: true, timeout: 15000, maximumAge: 20000 });
 }
+
+/* ============ ΠΙΣΤΕΣ: μήκη και συνδυασμοί ============ */
+const km = m => (m / 1000).toFixed(1).replace('.', ','), mins = m => Math.max(1, Math.round(m / 500));
+const runCol = x => GPISTES[x.p[0]][1], runOf = id => RUNS.find(x => x.id === id) || COMBOS.find(x => x.id === id);
+const RTIP = {
+  tatra: 'Η πίστα του σπιτιού. Ανεβαίνεις με το Shino και σε γυρίζει στη βάση του, ~300 μ. από το κατάλυμα.',
+  soliko: 'Το ίδιο περίπου μήκος με την Tatra 1. Κράτα ταχύτητα στα τελευταία ~170 μέτρα, που ισιώνουν.',
+  good: 'Από την κορυφή της γόνδολας ως το New Gudauri, εκεί που είναι τα μαγαζιά.',
+  kobi: 'Η βόρεια πλευρά. Γυρνάς στη ράχη με τη γόνδολα.',
+  frini: '<b>Πρόσεχε με το board:</b> τα τελευταία ~650 μέτρα είναι σχεδόν επίπεδα, με σημεία που ανηφορίζουν λίγο. Μπες με φόρα και μη σταματήσεις εκεί, αλλιώς βγάζεις δέστρες και περπατάς.',
+  kud1: 'Η πιο άνετη από το ψηλότερο λιφτ. Κόκκινη στην αρχή, μετά μπλε.',
+  sport: 'Παρακλάδι πιο κοντά στη γόνδολα, μπαίνεις πιο χαμηλά από την κορυφή.',
+  kik1: 'Η ανατολική πλευρά. Ισιώνει στα τελευταία ~170 μέτρα.',
+  pirv: 'Σύντομη και εύκολη, χαμηλά. Εδώ γίνεται και το νυχτερινό.',
+  kud2: 'Το πάνω κομμάτι είναι το πιο απότομο απ’ όλα εδώ.',
+  kik2: 'Σύντομη, με σταθερή κλίση.', park: 'Για άλματα και παιχνίδι, όχι για χιλιόμετρα.',
+  kud3: 'Μικρή και απότομη. Συνεχίζεις με Kudebi 1 ή 2.',
+  max: 'Από την κορυφή του Kudebi ως το κάτω Γκουνταούρι, σχεδόν 1.000 μέτρα υψομετρική. Γυρνάς πάνω με τα λιφτ Pirveli και Soliko.',
+  home: 'Ό,τι πρέπει για τελευταία κατεβασιά την Παρασκευή. Πρόσεχε το επίπεδο στο τέλος της Frini, πριν μπεις στην Tatra 1.',
+  steep: 'Ξεκινάς από το πιο απότομο κομμάτι και μετά αφήνεσαι στη Soliko 1.'
+};
+const rn = () => S.rn || (S.rn = {});
+function rnSum() { const l = Object.entries(rn()).filter(x => x[1] && runOf(x[0])); return l.reduce((a, [id, c]) => { const x = runOf(id); return { n: a.n + c, l: a.l + x.l * c, d: a.d + (x.t - x.b) * c }; }, { n: 0, l: 0, d: 0 }); }
+function runBar() {
+  const t = rnSum(); if (!t.n) return '';
+  return `<div class="pbar rbar"><span><b>${km(t.l)} km σε ${t.n} ${t.n === 1 ? 'κατεβασιά' : 'κατεβασιές'}</b><small>${t.d.toLocaleString('el-GR')} μ. υψομετρική, ~${mins(t.l)} λεπτά κατέβασμα</small></span><button data-rn0>Μηδέν</button></div>`;
+}
+/* το προφίλ της πίστας από πάνω προς τα κάτω */
+function runProf(x, h = 150) {
+  const W = 340, mx = x.l, lo = x.b - (x.t - x.b) * .12, X = d => 4 + d / mx * (W - 8), Y = z => 20 + (x.t - z) / (x.t - lo) * (h - 42), base = h - 20, at = d => { const i = x.z.findIndex(q => q[0] >= d); if (i < 1) return x.z[i < 0 ? x.z.length - 1 : 0][1]; const [a, m] = x.z[i - 1], [b, n] = x.z[i]; return m + (n - m) * (d - a) / (b - a || 1); };
+  const part = (a, b) => [[a, at(a)], ...x.z.filter(q => q[0] > a && q[0] < b), [b, at(b)]].map(q => `${X(q[0]).toFixed(1)} ${Y(q[1]).toFixed(1)}`).join('L');
+  let a = 0; const segs = x.c.map(([, e], i) => { const q = part(a, e), c = GC[GPISTES[x.p[i]][1]], o = `<path d="M${X(a).toFixed(1)} ${base}L${q}L${X(e).toFixed(1)} ${base}Z" fill="${c}" opacity=".16"/><path d="M${q}" fill="none" stroke="${c}" stroke-width="4"/>`; a = e; return o; }).join('');
+  const step = mx > 3500 ? 1000 : 500, tk = []; for (let d = step; d < mx - step * .35; d += step) tk.push(`<path d="M${X(d)} ${base}v4" stroke="#8fa3b1"/><text x="${X(d)}" y="${h - 3}" text-anchor="middle">${step === 500 ? km(d) : d / 1000} km</text>`);
+  return `<svg class="rprof" viewBox="0 0 ${W} ${h}" role="img" aria-label="Από ${x.t} ως ${x.b} μέτρα σε ${km(x.l)} χιλιόμετρα">${segs}${x.f.map(f => `<path d="M${part(f[0], Math.min(f[1], mx))}" fill="none" stroke="#e39a12" stroke-width="7"/>`).join('')}<path d="M4 ${base}H${W - 4}" stroke="#c3d0d9"/>${tk.join('')}<text x="4" y="12" class="h">${x.t} μ.</text><text x="${W - 4}" y="${Math.min(base - 6, Y(x.b) - 9)}" class="h" text-anchor="end">${x.b} μ.</text></svg>`;
+}
+const stepper = x => { const c = rn()[x.id] || 0; return `<span class="rst ${c ? 'on' : ''}">${c ? `<button data-rn="${x.id}:-1" aria-label="Μία λιγότερη, ${x.n}">−</button><b>${c}</b>` : ''}<button data-rn="${x.id}:1" aria-label="Βάλε μία κατεβασιά, ${x.n}">+</button></span>`; };
+const runRow = x => `<li><button class="rr" data-run="${x.id}"><span class="rr-h"><b>${x.n}</b><em>${km(x.l)} km</em></span><u><i style="width:${(x.l / RUNS[0].l * 100).toFixed(1)}%;background:${GC[runCol(x)]}"></i></u><small>${x.t - x.b} μ. υψομετρική${x.mx >= 40 ? ', απότομη πάνω' : x.f.reduce((a, f) => a + f[1] - f[0], 0) > 400 ? ', με επίπεδο κομμάτι' : ''}</small></button>${stepper(x)}</li>`;
+const runList = () => RUNS.map(runRow).join('');
+const comboCard = x => `<li class="cb"><button data-run="${x.id}"><span class="cb-h"><b>${x.n}</b><em>${km(x.l)} km</em></span><small>${x.of.join(', μετά ')}</small>${runProf(x, 120)}</button><div><span>${x.t - x.b} μ. υψομετρική, ~${mins(x.l)} λεπτά</span>${stepper(x)}</div></li>`;
+function viewRuns() {
+  return `<div class="pad"><p class="lead">Οι μεγάλες πίστες είναι γύρω στα <b>3 km</b>, περίπου όσο η Νέα Παραλία στη Θεσσαλονίκη, αλλά κατηφόρα.</p>
+  <h2 class="h2">Κάθε πίστα</h2><p class="rsub">Πάτα + για να μετρήσεις πόσα km βγαίνει η μέρα σου. Πάτα το όνομα για λεπτομέρειες.</p><ul class="rl" id="rl">${runList()}</ul>
+  <h2 class="h2">Συνδυασμοί χωρίς λιφτ ενδιάμεσα</h2><ul class="cbs" id="cbs">${COMBOS.map(comboCard).join('')}</ul>
+  <p class="fine">Τα μήκη τα μετρήσαμε πάνω στις πίστες του OpenStreetMap και στο ανάγλυφο του βουνού. Δεν είναι επίσημα νούμερα του χιονοδρομικού, και με στροφές κάνεις λίγο παραπάνω. Ο χρόνος είναι εκτίμηση για 30 km/h χωρίς στάσεις, χωρίς λιφτ και ουρές.</p></div>
+  <div id="rbar" class="pbar-w">${runBar()}</div>`;
+}
+function runHtml(id) {
+  const x = runOf(id), cb = !!x.of, lf = GLIFTS.find(l => l.id === x.lift);
+  return sbg(`<h2>${x.n}</h2><p class="when" style="color:${cb ? 'var(--slate)' : GC[runCol(x)]}">${cb ? x.of.join(', μετά ') : x.c.length > 1 && x.p.some(i => GPISTES[i][1] !== runCol(x)) ? 'Κόκκινη πάνω, μπλε μετά' : GD[runCol(x)]}</p>
+  <dl class="nums"><div><dt>Μήκος</dt><dd>${km(x.l)} km</dd></div><div><dt>Υψομετρική</dt><dd>${x.t - x.b} μ.</dd></div><div><dt>Χρόνος</dt><dd>~${mins(x.l)}′</dd></div></dl>
+  ${runProf(x)}${x.f.length ? '<p class="rflat"><i></i>Σχεδόν επίπεδο, θέλει φόρα</p>' : ''}
+  <p>${RTIP[x.id] || ''}</p><p class="rmeta">Ανεβαίνεις με <b>${lf.n}</b>${lf.l ? ` (${km(lf.l)} km λιφτ)` : ''}. Πιο απότομο σημείο ~${x.mx}%, δηλαδή ~${Math.round(Math.atan(x.mx / 100) * 180 / Math.PI)}°.</p>
+  <button class="btn btn-ink wide" data-runmap="${x.id}">${IC.map}Δες την στον χάρτη</button>`);
+}
+let gHot = null;
 
 /* ============ ΚΡΑΤΗΣΕΙΣ ============ */
 let bkOpen = null;
@@ -528,7 +585,7 @@ function picked(ids) {
 
 /* ============ ΔΡΟΜΟΛΟΓΗΣΗ ============ */
 const TABS = [['home', 'home', 'Αρχική'], ['days', 'days', 'Μέρες'], ['book', 'book', 'Κρατήσεις'], ['map', 'map', 'Χάρτης'], ['extras', 'star', 'Ιδέες']];
-const R = { home: [viewHome, 'Γεωργία 2027'], days: [viewDays, 'Μέρες'], map: [viewMap, 'Χάρτης'], extras: [viewExtras, 'Ιδέες'], weather: [viewWeather, 'Καιρός, Γκουνταούρι', 'home'], book: [viewBook, 'Κρατήσεις'], cost: [viewCost, 'Κόστος', 'home'], check: [viewCheck, 'Τι να πάρω', 'home'], docs: [viewDocs, 'Ταυτότητα και ασφάλεια', 'home'], phones: [viewPhones, 'Τηλέφωνα', 'home'], road: [viewRoad, 'Στον δρόμο', 'home'], food: [viewFood, 'Τι θα φάμε', 'home'], install: [viewInstall, 'Στο κινητό σου', 'home'], about: [viewAbout, 'Πηγές και φωτογραφίες', 'home'] };
+const R = { home: [viewHome, 'Γεωργία 2027'], days: [viewDays, 'Μέρες'], map: [viewMap, 'Χάρτης'], extras: [viewExtras, 'Ιδέες'], weather: [viewWeather, 'Καιρός, Γκουνταούρι', 'home'], book: [viewBook, 'Κρατήσεις'], cost: [viewCost, 'Κόστος', 'home'], check: [viewCheck, 'Τι να πάρω', 'home'], docs: [viewDocs, 'Ταυτότητα και ασφάλεια', 'home'], phones: [viewPhones, 'Τηλέφωνα', 'home'], road: [viewRoad, 'Στον δρόμο', 'home'], food: [viewFood, 'Τι θα φάμε', 'home'], install: [viewInstall, 'Στο κινητό σου', 'home'], runs: [viewRuns, 'Πίστες και μήκη', 'home'], about: [viewAbout, 'Πηγές και φωτογραφίες', 'home'] };
 const OLD = { guide: 'home', more: 'home', '': 'home' };
 let route = null, deferred = null;
 const hashRoute = () => { const h = location.hash.replace(/^#\/?/, ''); return R[h] ? h : OLD[h] || 'home'; };
@@ -618,7 +675,7 @@ function costChange(fn) { const a = $('#totE').textContent; fn(); save(); render
 
 /* ============ ΠΑΤΗΜΑΤΑ ============ */
 document.addEventListener('click', e => {
-  const t = e.target.closest('a[href^="#/"],[data-close],[data-day],[data-goday],[data-item],[data-extra],[data-ex],[data-spot],[data-set],[data-book],[data-dmap],[data-cat],[data-mm],[data-gs],[data-gc],[data-poi],[data-lift],[data-me],[data-bk],[data-step],[data-wday],[data-wseg],[data-leg],[data-sat],[data-pd],[data-mode],[data-story],[data-deck],[data-dk],[data-dkun],[data-share],[data-copy],[data-addall],[data-syp],[data-syn],#sosBtn,#topBack,#inst');
+  const t = e.target.closest('a[href^="#/"],[data-close],[data-day],[data-goday],[data-item],[data-extra],[data-ex],[data-spot],[data-set],[data-book],[data-dmap],[data-run],[data-rn],[data-rn0],[data-runmap],[data-cat],[data-mm],[data-gs],[data-gc],[data-poi],[data-lift],[data-me],[data-bk],[data-step],[data-wday],[data-wseg],[data-leg],[data-sat],[data-pd],[data-mode],[data-story],[data-deck],[data-dk],[data-dkun],[data-share],[data-copy],[data-addall],[data-syp],[data-syn],#sosBtn,#topBack,#inst');
   if (!t) return; const d = t.dataset;
   if (t.matches('a[href^="#/"]')) { e.preventDefault(); return go(t.getAttribute('href').slice(2)); }
   if ('close' in d) return close();
@@ -630,6 +687,10 @@ document.addEventListener('click', e => {
   if (d.spot) { if (d.i != null && +d.i !== mSel) return selMark(+d.i, true); const x = EXTRAS.find(z => z.s === d.spot); return openSheet(x && S.mapset === 'city' && d.spot !== 'gud' && d.spot !== 'bridgeD' ? extraHtml(x.id) : spotHtml(d.spot)); }
   if (d.set) return setMap(d.set);
   if (d.book) { bkOpen = d.book; return go('book'); }
+  if (d.run) return openSheet(runHtml(d.run));
+  if (d.rn) { const [id, k] = d.rn.split(':'), m = rn(); m[id] = clamp((m[id] || 0) + +k, 0, 30); if (!m[id]) delete m[id]; save(); buzz(); $('#rl').innerHTML = runList(); $('#cbs').innerHTML = COMBOS.map(comboCard).join(''); $('#rbar').innerHTML = runBar(); $(`[data-rn="${id}:${k}"]`)?.focus({ preventScroll: true }); return; }
+  if ('rn0' in d) { S.rn = {}; save(); $('#rl').innerHTML = runList(); $('#cbs').innerHTML = COMBOS.map(comboCard).join(''); $('#rbar').innerHTML = ''; return; }
+  if (d.runmap) { const x = runOf(d.runmap); S.mm = 'gud'; S.gs = 'ski'; save(); gHot = { p: x.p, l: [x.lift] }; if (route !== 'map') return go('map'); dismiss(); history.back(); return setGud('ski', true); }
   if (d.dmap) { const tr = d.dmap === 'tue' || d.dmap === 'sat'; S.mm = tr ? 'trip' : 'gud'; if (tr) S.mapset = d.dmap; else S.gs = 'ski'; save(); return go('map'); }
   if (d.cat) { xCat = d.cat; const y = scrollY, top = $('#xg').offsetTop - $('.xtabs').offsetHeight - $('#top').offsetHeight; drawCat(); return scrollTo(0, Math.min(y, top)); }
   if (d.mm) { if (d.mm === S.mm) return; S.mm = d.mm; save(); return render(); }
