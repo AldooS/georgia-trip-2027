@@ -33,9 +33,9 @@ const chip = d => `<em class="sc" style="--c:${SC[d.s][1]}">${SC[d.s][0]}</em>`;
 async function loadWx() {
   drawWx();
   if (!wx || Date.now() - wx.at > 30 * 6e4) try {
-    const u = 'https://api.open-meteo.com/v1/forecast?latitude=42.4755,42.4967&longitude=44.4805,44.5075&elevation=2190,2990&timezone=Asia%2FTbilisi&forecast_days=16&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,wind_gusts_10m,snow_depth&hourly=temperature_2m,apparent_temperature,weather_code,wind_gusts_10m,snowfall,visibility,cloud_cover&daily=snowfall_sum,sunrise,sunset';
+    const u = 'https://api.open-meteo.com/v1/forecast?latitude=42.4755,42.4967,41.588&longitude=44.4805,44.5075,44.12&elevation=2190,2990,1450&timezone=Asia%2FTbilisi&forecast_days=16&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,wind_gusts_10m,snow_depth&hourly=temperature_2m,apparent_temperature,weather_code,wind_gusts_10m,snowfall,visibility,cloud_cover&daily=snowfall_sum,sunrise,sunset';
     const j = await (await fetch(u)).json(); if (!Array.isArray(j)) throw 0;
-    const k = o => ({ current: o.current, hourly: o.hourly, daily: o.daily }); wx = { base: k(j[0]), top: k(j[1]), at: Date.now() }; wxErr = false;
+    const k = o => ({ current: o.current, hourly: o.hourly, daily: o.daily }); wx = { base: k(j[0]), top: k(j[1]), dash: j[2] && j[2].hourly, at: Date.now() }; wxErr = false;
     try { localStorage.setItem('g27wx2', JSON.stringify(wx)); } catch (e) {} drawWx();
   } catch (e) { wxErr = true; drawWx(); }
   if (route === 'weather' && (!ses || Date.now() - ses.at > 12 * 36e5)) try {

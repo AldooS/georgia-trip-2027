@@ -23,12 +23,13 @@ const spotIcon = id => SPOTS[id].ic || (EXTRAS.find(e => e.s === id) ? CATI[EXTR
 let S = { ex: {}, mode: 'normal', outfit: false, ck: {}, day: null, mapset: 'all', bk: {}, mm: 'gud', gs: 'ski' };
 try { Object.assign(S, JSON.parse(localStorage.getItem('g27') || '{}')); } catch (e) {}
 if (!MAPSETS[S.mapset]) S.mapset = 'all';
-S.mm = 'gud';
+S.mm = 'gud'; if (!SAT[S.sat]) S.sat = 'city'; if (S.v !== 12) { delete S.bk.locker; S.v = 12; }
+applyPlan();
 const save = () => { try { localStorage.setItem('g27', JSON.stringify(S)); } catch (e) {} };
 const exOn = () => EXTRAS.filter(e => S.ex[e.id]);
 const atOf = (d, it) => new Date(`${d.date}T${it.tm}:00${it.gr ? '+02:00' : d.tz}`).getTime();
 function dayItems(d) {
-  const ex = exOn().filter(e => e.d === d.id).map(e => ({ k: 'ex', tm: e.tm, t: e.n, x: e.x, s: e.s, ex: e.id, g: e.g, cat: e.cat }));
+  const ex = exOn().filter(e => e.d === d.id && (S.sat === 'bridge' || !BRIDGE_ONLY.includes(e.id))).map(e => ({ k: 'ex', tm: e.tm, t: e.n, x: e.x, s: e.s, ex: e.id, g: e.g, cat: e.cat }));
   return d.items.map((it, i) => ({ ...it, i })).concat(ex).sort((a, b) => atOf(d, a) - atOf(d, b));
 }
 const START = new Date('2027-02-01T19:00:00+02:00').getTime(), END = new Date('2027-02-07T07:45:00+02:00').getTime();
@@ -82,7 +83,7 @@ function countdown() {
 const bkDone = () => BOOK.filter(b => S.bk[b.id] != null).length;
 function bookCard() {
   const n = bkDone();
-  return `<a class="bkc" href="#/book"><span><b>${n === BOOK.length ? 'Όλα κλεισμένα' : 'Να κλείσουμε'}</b><small>${n ? `${n} από ${BOOK.length} έτοιμα` : 'Λεωφορείο, locker, αμάξι, board, ασφάλεια. 3–4 επιλογές για το καθένα.'}</small></span><i class="bkd">${BOOK.map(b => `<u class="${S.bk[b.id] != null ? 'on' : ''}">${S.bk[b.id] != null ? IC.check : IC[b.ic]}</u>`).join('')}</i></a>`;
+  return `<a class="bkc" href="#/book"><span><b>${n === BOOK.length ? 'Όλα κλεισμένα' : 'Να κλείσουμε'}</b><small>${n ? `${n} από ${BOOK.length} έτοιμα` : 'Λεωφορείο, βαλίτσες, αμάξι, board, ασφάλεια. 3–4 επιλογές για το καθένα.'}</small></span><i class="bkd">${BOOK.map(b => `<u class="${S.bk[b.id] != null ? 'on' : ''}">${S.bk[b.id] != null ? IC.check : IC[b.ic]}</u>`).join('')}</i></a>`;
 }
 function viewHome() {
   const { now, next } = nowNext();
@@ -122,9 +123,9 @@ function dayPane(id) {
     const isNow = cur && cur.d.id === id && cur.it.t === it.t && cur.it.tm === it.tm;
     html += row(d, it, isNow ? 'now' : n > START && atOf(d, it) < n ? 'past' : '');
   });
-  const sug = EXTRAS.filter(e => e.d === id && !S.ex[e.id]), pv = DAYS[i - 1], nx = DAYS[i + 1];
+  const sug = EXTRAS.filter(e => e.d === id && !S.ex[e.id] && (S.sat === 'bridge' || !BRIDGE_ONLY.includes(e.id))), pv = DAYS[i - 1], nx = DAYS[i + 1];
   return `<header class="dh"><img ${pi(d.img, big)} alt=""><div><small>${d.d}</small><h1>${d.t}</h1></div></header>
-  <div class="dsum"><p>${d.sum}</p><ul>${d.facts.map(f => `<li>${IC[f[0]]}${f[1]}</li>`).join('')}</ul></div>${dayWx(id)}
+  <div class="dsum"><p>${d.sum}</p><ul>${d.facts.map(f => `<li>${IC[f[0]]}${f[1]}</li>`).join('')}</ul></div>${dayWx(id)}${id === 'sat' ? satCard() : ''}
   <div class="tlw">${html}</ol></div>
   ${sug.length ? `<section class="sug"><h3>Χωράνε και αυτά ${{ mon: 'τη Δευτέρα', tue: 'την Τρίτη', wed: 'την Τετάρτη', thu: 'την Πέμπτη', fri: 'την Παρασκευή', sat: 'το Σάββατο', sun: 'την Κυριακή' }[id]}</h3></section><div class="rail">${sug.map(xcard).join('')}</div>` : ''}
   <nav class="pager" aria-label="Άλλη μέρα">${pv ? `<button data-day="${pv.id}" class="pv">${IC.back}<span><small>Πριν</small><b>${dname(pv.id)}</b></span></button>` : ''}${nx ? `<button data-day="${nx.id}" class="nx"><span><small>${nx.d.split(' ')[0]}</small><b>${nx.t}</b></span>${IC.chev}</button>` : `<button data-story class="nx"><span><small>Τέλος</small><b>Ξαναδές το ταξίδι</b></span>${IC.play}</button>`}</nav>`;
@@ -169,7 +170,7 @@ function setMap(k, first) {
   $$('[data-set]').forEach(b => { const on = b.dataset.set === k; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); if (on) b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: first || reduce ? 'auto' : 'smooth' }); });
   mSel = -1;
   if (all) return selLeg(0, false, first);
-  const b = L.latLngBounds((k === 'tue' ? ids.slice(1, 6) : ids).map(i => LL[i])), o = { ...padOpt(), maxZoom: 15 };
+  const b = L.latLngBounds((k === 'sat' && S.sat === 'city' ? ids.slice(0, 5) : ids).map(i => LL[i])), o = { ...padOpt(), paddingTopLeft: [50, 222], maxZoom: 15 };
   first || reduce ? lmap.fitBounds(b, { ...o, animate: false }) : lmap.flyToBounds(b, { ...o, duration: .9 });
   marks = ids.map((id, i) => L.marker(LL[id], { icon: pinIcon(id, i, false), title: SPOTS[id].n, alt: SPOTS[id].n, riseOnHover: true }).addTo(tLay).on('click', () => selMark(i, true)));
   selMark(0, false, true); pTidy();
@@ -180,12 +181,12 @@ function selLeg(i, scroll, first) {
   mSel = i; tLay.clearLayers(); const cur = LEGS[i - 1];
   const draw = (l, w, op) => { const p = TR[l.r]; L.polyline(p, { color: '#fff', weight: w + 4, opacity: op, interactive: false, lineJoin: 'round' }).addTo(tLay); return L.polyline(p, { color: TC[l.d], weight: w, opacity: op, lineJoin: 'round', interactive: false }).addTo(tLay); };
   if (!cur) { LEGS.filter(l => l.d === 'sat').forEach(l => draw(l, 9, 1)); LEGS.filter(l => l.d === 'tue').forEach(l => L.polyline(TR[l.r], { color: TC.tue, weight: 4, interactive: false, lineJoin: 'round' }).addTo(tLay)); }
-  else { ['kt', 'tg', 'gd', 'dt'].forEach(r => L.polyline(TR[r], { color: '#8a9dab', weight: 3, opacity: .55, interactive: false }).addTo(tLay)); draw(cur, 6, 1); }
+  else { [...new Set(LEGS.map(l => l.r))].forEach(r => L.polyline(TR[r], { color: '#8a9dab', weight: 3, opacity: .55, interactive: false }).addTo(tLay)); draw(cur, 6, 1); }
   LEGS.forEach((l, j) => { if (cur && l !== cur) return; L.marker(along(TR[l.r], cur ? .5 : l.at), { icon: L.divIcon({ className: 'lgn', html: `<i style="background:${TC[l.d]}">${cur ? IC[l.ic] : j + 1}</i>`, iconSize: [32, 32] }), title: l.n, alt: l.n, zIndexOffset: 500 }).addTo(tLay).on('click', () => selLeg(j + 1, true)); });
-  TOWNS.filter(t => cur || !t[5]).forEach(t => L.marker([t[2], t[3]], { icon: L.divIcon({ className: 'twn twn-' + t[4], html: `<i></i><b>${t[1]}</b>`, iconSize: [14, 14] }), title: t[1], alt: t[1], zIndexOffset: 300 }).addTo(tLay).on('click', () => openSheet(spotHtml(t[0]))));
+  TOWNS.filter(t => (cur || !t[5]) && (t[0] !== 'bridgeD' || S.sat === 'bridge')).forEach(t => L.marker([t[2], t[3]], { icon: L.divIcon({ className: 'twn twn-' + t[4], html: `<i></i><b>${t[1]}</b>`, iconSize: [14, 14] }), title: t[1], alt: t[1], zIndexOffset: 300 }).addTo(tLay).on('click', () => openSheet(spotHtml(t[0]))));
   $$('.mc').forEach((c, j) => c.classList.toggle('on', j === i));
   if (scroll) { const c = $('#mcards'), m = $$('.mc')[i]; mIgnore = Date.now() + 700; c.scrollTo({ left: m.offsetLeft - 16, behavior: reduce ? 'auto' : 'smooth' }); }
-  const b = L.latLngBounds(cur ? TR[cur.r] : Object.values(TR).flat()), o = { paddingTopLeft: [cur ? 46 : 30, 150], paddingBottomRight: [cur ? 46 : 34, 180], maxZoom: 10 };
+  const b = L.latLngBounds(cur ? TR[cur.r] : LEGS.flatMap(l => TR[l.r])), o = { paddingTopLeft: [cur ? 46 : 30, 150], paddingBottomRight: [cur ? 46 : 34, 180], maxZoom: 10 };
   first || reduce ? lmap.fitBounds(b, { ...o, animate: false }) : lmap.flyToBounds(b, { ...o, duration: .8 });
 }
 const pinIcon = (id, i, on) => L.divIcon({ className: 'pin' + (on ? ' on' : '') + (APPROX.has(id) ? ' apx' : ''), html: (on ? `<span><img ${pi((GAL[id] || ['wUns'])[0], small)} alt=""></span><b>${i + 1}</b>` : `<span>${i + 1}</span>`) + `<em>${SPOTS[id].n.replace(/ \(.*|, .*|:.*/, '')}</em>`, iconSize: on ? [62, 62] : [32, 32], iconAnchor: on ? [31, 70] : [16, 16] });
@@ -345,7 +346,7 @@ function bkStep(b, i) {
 function viewBook() {
   if (bkOpen === null) bkOpen = (BOOK.find(b => S.bk[b.id] == null) || { id: '' }).id;
   return `<div class="pad"><h1 class="h1">Κρατήσεις</h1><p class="lead">Πέντε πράγματα, με αυτή τη σειρά. Μόλις κλείσεις κάτι, πάτα το ✓ δίπλα του.</p><div id="bks">${BOOK.map(bkStep).join('')}</div>
-  <section class="nob"><h2 class="h2">Δεν θέλουν κράτηση</h2><p><b>Κάρτα λιφτ:</b> 305 GEL (~${eur(305)} €) για 3 μέρες, στο ταμείο την Τετάρτη το πρωί.</p><p><b>Diamond Bridge:</b> εισιτήριο στην είσοδο, αν είναι ανοιχτή.</p></section>
+  <section class="nob"><h2 class="h2">Δεν θέλουν κράτηση</h2><p><b>Κάρτα λιφτ:</b> 305 GEL (~${eur(305)} €) για 3 μέρες, στο ταμείο την Τετάρτη το πρωί.</p><p><b>Diamond Bridge:</b> εισιτήριο στην είσοδο, αν πάμε.</p></section>
   <p class="fine">Τα ✓ μένουν μόνο στο δικό σου κινητό. Πείτε στην παρέα ποιος κλείνει τι. Τιμές από τις σελίδες των εταιρειών και οδηγούς, έλεγχος 1/1/2027. Για τις μέρες μας μπορεί να αλλάζουν.</p></div>`;
 }
 function bkDraw(id) { const y = scrollY; $('#bks').innerHTML = BOOK.map(bkStep).join(''); scrollTo(0, y); const e = $('#bk-' + id), t = e.getBoundingClientRect().top; if (bkOpen && (t < 60 || t > innerHeight * .6)) scrollTo({ top: scrollY + t - 70, behavior: reduce ? 'auto' : 'smooth' }); }
@@ -391,7 +392,7 @@ const FOOD = [['wKhin', 'Khinkali', 'Πιάνεις από το κοτσάνι, 
 const viewFood = () => `<div class="foods">${FOOD.map(f => `<figure><img ${pi(f[0], big)} alt="" loading="lazy"><figcaption><b>${f[1]}</b><span>${f[2]}</span></figcaption></figure>`).join('')}</div><div class="pad"><p class="lead">Μετά το χιόνι: mtsvadi (σουβλάκι), ojakhuri, lobio, σούπα kharcho. Στην Τιφλίδα δοκιμάστε Zakhar Zakharich για khinkali και Shavi Lomi για κάτι πιο μοντέρνο.</p></div>`;
 const viewInstall = () => `<div class="pad prose"><p class="lead">Μπαίνει στην αρχική οθόνη σαν εφαρμογή και ανοίγει χωρίς σήμα, ακόμα και στο λιφτ.</p><button class="btn btn-ink wide" id="inst" ${deferred ? '' : 'hidden'}>${IC.plus}Εγκατάσταση τώρα</button>
   <h2 class="h2">iPhone</h2><ol class="steps"><li>Άνοιξε το link στο <b>Safari</b>.</li><li>Πάτα το κουμπί <b>κοινοποίησης</b> ${IC.share}</li><li>Διάλεξε <b>«Προσθήκη στην οθόνη Αφετηρίας»</b>.</li></ol><h2 class="h2">Android</h2><ol class="steps"><li>Άνοιξε το link στο <b>Chrome</b>.</li><li>Πάτα το μενού <b>⋮</b> πάνω δεξιά.</li><li>Διάλεξε <b>«Εγκατάσταση εφαρμογής»</b>.</li></ol><p class="fine" id="offst"></p><p class="fine">Χωρίς σήμα δεν δουλεύουν η πλοήγηση στο Google Maps, ο καιρός και οι δρόμοι στον χάρτη.</p></div>`;
-const viewAbout = () => `<div class="pad prose"><h2 class="h2">Τι πρέπει να επιβεβαιώσουμε</h2><ol class="steps"><li><b>Λεωφορεία Φεβρουαρίου.</b> Το 23:00 υπήρχε στο πρόγραμμα του Δεκεμβρίου.</li><li><b>Diamond Bridge.</b> Οι πηγές γράφουν είσοδο 59 ή 79 GEL.</li><li><b>Νυχτερινό σκι.</b> Τις προηγούμενες χρονιές ήταν Παρασκευή και Σάββατο.</li><li><b>Αυτοκίνητο.</b> Η τιμή για τις δικές μας μέρες.</li><li><b>Λιφτ.</b> Ποια δουλεύουν αλλάζει κάθε μέρα. Κοίτα τη σελίδα του χιονοδρομικού το πρωί.</li></ol><p class="fine">Τιμές και ώρες από georgianbus.com, smartcase.ge, geo-lander.com, sundanceski.ge, gudauri.com, skyatlantida.com, georgiaparagliding.com, bord.ge, mfa.gr, astynomia.gr. Τελευταίος έλεγχος 31/12/2026. Καιρός από το <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a>, χάρτης, πίστες και λιφτ από το <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>, ανάγλυφο από Mapzen Terrain Tiles (SRTM), στοιχεία λιφτ από gudauri.com.</p>
+const viewAbout = () => `<div class="pad prose"><h2 class="h2">Τι πρέπει να επιβεβαιώσουμε</h2><ol class="steps"><li><b>Λεωφορεία Φεβρουαρίου.</b> Το 23:00 υπήρχε στο πρόγραμμα του Δεκεμβρίου.</li><li><b>Diamond Bridge.</b> Οι πηγές γράφουν είσοδο 49 ως 79 GEL. Τον χειμώνα ρωτάμε πρώτα αν είναι ανοιχτή.</li><li><b>Φύλαξη αποσκευών.</b> Ότι δέχονται στις 07:00 στο Station Square.</li><li><b>Νυχτερινό σκι.</b> Τις προηγούμενες χρονιές ήταν Παρασκευή και Σάββατο.</li><li><b>Αυτοκίνητο.</b> Η τιμή για τις δικές μας μέρες.</li><li><b>Λιφτ.</b> Ποια δουλεύουν αλλάζει κάθε μέρα. Κοίτα τη σελίδα του χιονοδρομικού το πρωί.</li></ol><p class="fine">Τιμές και ώρες από georgianbus.com, smartcase.ge, geo-lander.com, sundanceski.ge, gudauri.com, skyatlantida.com, georgiaparagliding.com, bord.ge, mfa.gr, astynomia.gr. Τελευταίος έλεγχος 31/12/2026. Καιρός από το <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a>, χάρτης, πίστες και λιφτ από το <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>, ανάγλυφο από Mapzen Terrain Tiles (SRTM), στοιχεία λιφτ από gudauri.com.</p>
   <h2 class="h2">Φωτογραφίες</h2><p class="fine">Όλες από το Wikimedia Commons, περικομμένες. ${[...new Set(Object.values(CREDITS))].join(' · ')}. Επίσης: Alexey Okhrimenko, Dmitry A. Mottl, Reda Kerbush, Marcin Konsek, Abramia Giorgi, Peyman Zehtab Fard, Levan Gokadze, Андрей Бобровский, Skyatlantid, Rudolph A. Furtado, Daviti Zhorzholiani, Eugene Krasnaok (CC0, CC BY, CC BY-SA). Πολλές είναι καλοκαιρινές: τον Φεβρουάριο περίμενε χιόνι.</p></div>`;
 
 /* ============ ΦΥΛΛΟ ΛΕΠΤΟΜΕΡΕΙΩΝ ============ */
@@ -418,7 +419,7 @@ function itemHtml(day, i) {
   if (it.s) return spotHtml(it.s, { title: it.t, x: it.x, tips: it.tips, when }).replace('<h3>Κι άλλες', foot + '<h3>Κι άλλες');
   return `<figure class="gal gal-i">${IC[it.ic] || IC.pin}</figure><div class="sb"><h2>${it.t}</h2><p class="when">${when}</p>${it.x ? `<p class="sb-x">${it.x}</p>` : ''}${it.tips ? `<h3>Καλό να ξέρεις</h3><ul class="tips">${it.tips.map(t => `<li>${t}</li>`).join('')}</ul>` : ''}${foot}</div>`;
 }
-const extraHtml = id => { const e = EXTRAS.find(x => x.id === id); return spotHtml(e.s, { extra: e, title: e.n, x: e.x, when: `${dname(e.d)}, ${tmLabel(e.tm)}` }); };
+const extraHtml = id => { const e = EXTRAS.find(x => x.id === id), h = spotHtml(e.s, { extra: e, title: e.n, x: e.x, when: `${dname(e.d)}, ${tmLabel(e.tm)}` }); return id === 'para' ? h.replace(h.includes('<h3>Καλό') ? '<h3>Καλό' : '<h3>Κι άλλες', m => paraPick() + m) : h; };
 const sosHtml = () => `<div class="sb sb-sos"><h2>Έκτακτη ανάγκη</h2><a class="c112" href="tel:112">${IC.call}<span><b>Κάλεσε 112</b><small>Ασθενοφόρο, αστυνομία, πυροσβεστική</small></span></a><h3>Τι λες</h3><ul class="tips"><li>Πού είσαι: στο κατάλυμα λες «Upper Gudauri, near Shino lift» και τις συντεταγμένες <b>42.47553, 44.48047</b>.</li><li>Στην πίστα, ειδοποίησε πρώτα τον υπάλληλο στο πιο κοντινό λιφτ. Η ομάδα διάσωσης φτάνει πιο γρήγορα.</li><li>Μετά πάρε την ασφαλιστική σου. Το τηλέφωνο είναι στο συμβόλαιο.</li></ul><h3>Ελληνικές αρχές</h3>${telList(PHONES.slice(1, 3))}</div>`;
 
 /* ============ ΑΝΟΙΓΜΑ / ΚΛΕΙΣΙΜΟ, με το «πίσω» του κινητού ============ */
@@ -600,7 +601,7 @@ function costChange(fn) { const a = $('#totE').textContent; fn(); save(); render
 
 /* ============ ΠΑΤΗΜΑΤΑ ============ */
 document.addEventListener('click', e => {
-  const t = e.target.closest('a[href^="#/"],[data-close],[data-day],[data-goday],[data-item],[data-extra],[data-ex],[data-spot],[data-set],[data-book],[data-gmap],[data-mm],[data-gs],[data-gc],[data-poi],[data-lift],[data-me],[data-bk],[data-step],[data-wday],[data-wseg],[data-leg],[data-mode],[data-story],[data-deck],[data-dk],[data-dkun],[data-share],[data-copy],[data-addall],[data-syp],[data-syn],#sosBtn,#topBack,#inst');
+  const t = e.target.closest('a[href^="#/"],[data-close],[data-day],[data-goday],[data-item],[data-extra],[data-ex],[data-spot],[data-set],[data-book],[data-gmap],[data-mm],[data-gs],[data-gc],[data-poi],[data-lift],[data-me],[data-bk],[data-step],[data-wday],[data-wseg],[data-leg],[data-sat],[data-pd],[data-mode],[data-story],[data-deck],[data-dk],[data-dkun],[data-share],[data-copy],[data-addall],[data-syp],[data-syn],#sosBtn,#topBack,#inst');
   if (!t) return; const d = t.dataset;
   if (t.matches('a[href^="#/"]')) { e.preventDefault(); return go(t.getAttribute('href').slice(2)); }
   if ('close' in d) return close();
@@ -615,6 +616,8 @@ document.addEventListener('click', e => {
   if ('gmap' in d) { S.mm = 'gud'; S.gs = 'ski'; save(); return go('map'); }
   if (d.mm) { if (d.mm === S.mm) return; S.mm = d.mm; save(); return render(); }
   if (d.gs) return setGud(d.gs);
+  if (d.sat) { if (d.sat === S.sat) return; S.sat = d.sat; save(); applyPlan(); const y = scrollY; render(); scrollTo(0, y); return toast(S.sat === 'bridge' ? 'Το Σάββατο έγινε Diamond Bridge' : 'Το Σάββατο έγινε χαλαρό'); }
+  if (d.pd) { S.pd = d.pd; save(); applyPlan(); buzz(); openSheet(extraHtml('para')); return; }
   if (d.leg) { const n = +d.leg; if (n !== mSel) return selLeg(n, true); if (!n) return selLeg(1, true); const l = LEGS[n - 1]; return openSheet(itemHtml(l.d, l.i)); }
   if (d.wday) return openSheet(wDayHtml(d.wday));
   if (d.wseg) { wxSeg = d.wseg; if (!wx) { wxErr = false; return loadWx(); } const y = scrollY; drawWx(); return scrollTo(0, y); }

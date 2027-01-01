@@ -262,3 +262,11 @@ img[data-p=wTurn]{object-position:92% 50%}img[data-p=wPowder]{object-position:58
 .lgn i{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;border:3px solid #fff;color:#fff;font:850 16px "Commissioner",sans-serif;box-shadow:0 2px 7px rgba(8,20,31,.4)}.lgn svg{width:18px;height:18px}
 .mc-l>i{display:grid;place-items:center;align-self:center;flex:none;width:36px;height:36px;margin-left:14px;border-radius:50%;color:#fff;font-weight:850;font-size:17px}.mc-l>svg{margin-right:14px;color:var(--slate)}.mc-l span{padding-left:12px}.lg{display:inline-block;width:20px;height:6px;margin-right:6px;border-radius:3px;background:var(--c);vertical-align:2px}.lg+.lg,.mc em .lg:not(:first-child){margin-left:12px}
 .pin em{position:absolute;left:37px;top:7px;white-space:nowrap;font:750 13px/1.3 "Commissioner",sans-serif;color:var(--ink);background:rgba(255,255,255,.9);padding:1px 6px;border-radius:6px}.pin.on em{left:50%;top:-24px;transform:translateX(-50%)}
+
+
+/* ---- δύο εκδοχές για το Σάββατο, μέρα για paragliding ---- */
+.satc{margin:18px 18px 0;padding:18px 16px 6px;border-radius:20px;background:var(--paper)}.satc h2{font-size:21px;font-weight:850;letter-spacing:-.02em;margin-bottom:12px}.satc .seg i{background:var(--ink)}.satc .seg [aria-pressed=true]{color:#fff}
+.satd{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.satd div{padding:0 6px;font-size:14.5px;line-height:1.45;color:var(--slate)}.satd dt{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}.satd .on{color:var(--ink);font-weight:700}
+.satw{margin-top:14px;padding:12px 14px;border-radius:14px;background:var(--ice);font-size:15px;line-height:1.42}.satw b{display:block}.satw.ok{background:#dcefe3}.satw.no{background:#fbe0de}
+.satc .acc{margin:8px 0 6px;background:none;box-shadow:none}.satc .acc summary{padding-left:0;padding-right:0}.satc .acc>div{padding-left:0;padding-right:0}
+.pdays{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.pdays button{min-height:66px;padding:8px 6px;border-radius:14px;background:var(--paper);text-align:center}.pdays b{display:block;font-weight:800;font-size:15.5px}.pdays small{display:block;font-size:13px;line-height:1.25;color:var(--slate)}.pdays [aria-pressed=true]{background:var(--ink);color:#fff}.pdays [aria-pressed=true] small{color:var(--ice)}
