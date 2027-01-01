@@ -87,6 +87,9 @@ const REG = {
 };
 
 Object.assign(SPOTS, {
+  stay: { n: 'Το κατάλυμά μας', r: 'GUD', q: '42.475528,44.480472', ic: 'bed',
+    t: 'Στο πάνω Γκουνταούρι. Το πιο κοντινό λιφτ είναι το Shino, ~300 μέτρα σε ευθεία.',
+    tips: ['Από την κορυφή του Shino, η πίστα Tatra 1 σε γυρίζει στη βάση του.', 'Η γόνδολα, οι ενοικιάσεις και τα μπαρ του New Gudauri είναι ~1,1 km σε ευθεία: αμάξι ή ταξί.', 'Αν η διεύθυνση δεν βρίσκεται, δείξτε στον οδηγό τις συντεταγμένες 42.47553, 44.48047.'] },
   pasanauri: { n: 'Pasanauri, χωριό του khinkali', r: 'ANA', q: 'Pasanauri',
     t: 'Χωριό πάνω στον δρόμο για το Γκουνταούρι, φημισμένο για τα khinkali του.',
     tips: ['Ιδανικό για μεσημεριανό αντί για τη Μτσχέτα, αν έχετε καθυστερήσει.', 'Παραγγείλετε khinkali με το κομμάτι: 2–3 GEL το ένα.'] },
@@ -123,7 +126,7 @@ Object.assign(SPOTS, {
     t: 'Escape Bar στην κορυφή του λιφτ Pirveli και Snow Bar δίπλα στην πίστα: ποτό με θέα, μουσική και DJs όσο κλείνουν τα λιφτ.',
     tips: ['Μπύρα περίπου 8 GEL, κοκτέιλ περίπου 14 GEL.', 'Αν μείνετε ως το σκοτάδι, κατεβείτε μόνο αν νιώθετε σίγουροι.'] },
   blackdog: { n: 'Black Dog Bar', r: 'GUD', q: 'Black Dog Bar New Gudauri', ic: 'music',
-    t: 'Το πιο γνωστό πάρτι του New Gudauri, με DJ και γεμάτο κόσμο.', tips: ['Το New Gudauri, γύρω από τη βάση της γόνδολας, είναι το κέντρο της νυχτερινής ζωής.', 'Περπατήστε, μην οδηγήσετε.'] },
+    t: 'Το πιο γνωστό πάρτι του New Gudauri, με DJ και γεμάτο κόσμο.', tips: ['Το New Gudauri, γύρω από τη βάση της γόνδολας, είναι το κέντρο της νυχτερινής ζωής.', 'Από το κατάλυμά μας πάμε με ταξί, όχι με δικό μας αμάξι αν πιούμε.'] },
   snowtime: { n: 'Snow Time και Eskimos', r: 'GUD', q: 'Snow Time Bar Gudauri', ic: 'music',
     t: 'Δύο μπαρ του New Gudauri με DJ sets και πάρτι.', tips: ['Ξεκινήστε με φαγητό: τα khinkali στο βουνό βοηθάνε.'] },
   canudos: { n: 'Canudos Winter Bar', r: 'GUD', q: 'Canudos Winter Bar Gudauri', ic: 'moon',
@@ -133,6 +136,7 @@ Object.assign(SPOTS, {
 });
 
 const LL = {
+  stay: [42.475528, 44.480472],
   kut: [42.1764, 42.4825], bus: [41.7218, 44.7980], locker: [41.6933, 44.8017], old: [41.6878, 44.8111],
   peace: [41.6929, 44.8082], car: [41.6990, 44.7960], sameba: [41.6975, 44.8167], chron: [41.7705, 44.8104],
   sulfur: [41.6874, 44.8116], jvari: [41.8386, 44.7339], sveti: [41.8419, 44.7211], ananuri: [42.1636, 44.7039],
@@ -160,6 +164,7 @@ const APPROX = new Set(['bus','car','spa','para','snow','free','heli','tubing','
 
 /* Φωτογραφίες ανά σημείο (img/ μεγάλες, t/ μικρές) */
 const GAL = {
+  stay: ['gud_pano', 'wGud10'],
   kut: ['wWizz'], bus: ['wWizz'], old: ['cliff', 'wNight', 'wCable'], peace: ['wKura', 'bridge', 'wHoliday'], locker: ['wNight'],
   car: ['wPas'], sameba: ['sameba', 'wHoliday'], chron: ['chron'], sulfur: ['bath', 'wNight'], jvari: ['jvari'], sveti: ['sveti', 'adjar'],
   ananuri: ['ananuri'], gud: ['wGud13', 'gud_pano', 'wGud25', 'wGud10'], rent: ['piste', 'wGud25'], spa: ['wGud10'], para: ['para2', 'para1'],
@@ -169,7 +174,7 @@ const GAL = {
   blackdog: ['wGud10'], snowtime: ['wGud10'], canudos: ['gud_pano'], oldmonkey: ['peaks']
 };
 /* Φωτογραφίες που ΔΕΝ δείχνουν το ίδιο το σημείο */
-const GENERIC = { locker: 'Παλιά Τιφλίδα', bus: 'Αεροδρόμιο Κουταΐσι', car: 'Χειμώνας στον δρόμο για το βουνό', rent: 'Πίστα στο Γκουνταούρι', spa: 'Γκουνταούρι', snow: 'Ενδεικτική, όχι από τη Γεωργία', free: 'Ενδεικτική, όχι από τη Γεωργία', stg: 'Φαράγγι Dashbashi', fall: 'Καταρράκτης στο Dashbashi', kobicab: 'Λιφτ στο Γκουνταούρι', tubing: 'Ενδεικτική, όχι από τη Γεωργία', skating: 'Γκουνταούρι', snowshoe: 'Μικρός Καύκασος', apres: 'Πίστα στο Γκουνταούρι', blackdog: 'Γκουνταούρι', snowtime: 'Γκουνταούρι', canudos: 'Γκουνταούρι', oldmonkey: 'Γκουνταούρι', bridgeD: 'Το sky bike, με τη γέφυρα πίσω', winebar: 'Κρασί από πιθάρι' };
+const GENERIC = { stay: 'Γκουνταούρι, όχι το κατάλυμα', locker: 'Παλιά Τιφλίδα', bus: 'Αεροδρόμιο Κουταΐσι', car: 'Χειμώνας στον δρόμο για το βουνό', rent: 'Πίστα στο Γκουνταούρι', spa: 'Γκουνταούρι', snow: 'Ενδεικτική, όχι από τη Γεωργία', free: 'Ενδεικτική, όχι από τη Γεωργία', stg: 'Φαράγγι Dashbashi', fall: 'Καταρράκτης στο Dashbashi', kobicab: 'Λιφτ στο Γκουνταούρι', tubing: 'Ενδεικτική, όχι από τη Γεωργία', skating: 'Γκουνταούρι', snowshoe: 'Μικρός Καύκασος', apres: 'Πίστα στο Γκουνταούρι', blackdog: 'Γκουνταούρι', snowtime: 'Γκουνταούρι', canudos: 'Γκουνταούρι', oldmonkey: 'Γκουνταούρι', bridgeD: 'Το sky bike, με τη γέφυρα πίσω', winebar: 'Κρασί από πιθάρι' };
 /* Ιδέες με δική τους φωτογραφία */
 const XPIC = { nightski: 'wGud25', skybike: 'skybike', swing: 'fall', canudos: 'gud_pano', oldmonkey: 'peaks', snowtime: 'wGud13', blackdog: 'wGud10', free: 'wTurn', heli: 'wPowder', snowL: 'wSnowmo', snowS: 'wSnowmo', pasanauri: 'wKhin' };
 const CREDITS = {
@@ -200,23 +205,24 @@ const DAYS = [
     { k: 'stop', tm: '13:30', t: 'Μονή Τζβάρι', s: 'jvari', x: 'Θέα εκεί που σμίγουν δύο ποτάμια.' },
     { k: 'stop', tm: '14:15', t: 'Svetitskhoveli και φαγητό', s: 'sveti', x: 'Khinkali και khachapuri πριν τον δρόμο.' },
     { k: 'move', tm: '15:30', t: 'Δρόμος για Γκουνταούρι', s: 'gud', ic: 'car', dur: '~2 ώρες', x: 'Οδηγεί ο πιο ξεκούραστος.', tips: ['Οδηγεί ο πιο ξεκούραστος, οι υπόλοιποι κοιμούνται.', 'Ελέγξτε τον δρόμο στο georoad.gov.ge πριν ξεκινήσετε.', 'Βάλτε βενζίνη στην Τιφλίδα ή στη Μτσχέτα.'] },
-    { k: 'stop', tm: '17:45', t: 'Κατάλυμα και εξοπλισμός', s: 'rent', x: 'Πάρτε τα boards από απόψε.' }
+    { k: 'stop', tm: '17:45', t: 'Εξοπλισμός στο New Gudauri', s: 'rent', x: 'Πρώτα τα boards, για να μην ξανακατεβαίνουμε.' },
+    { k: 'rest', tm: '18:30', t: 'Στο κατάλυμα', s: 'stay', x: 'Λίγα λεπτά πιο πάνω, με το αμάξι.', ic: 'bed' }
   ]},
   { id: 'wed', s: 'Τε', num: 3, d: 'Τετάρτη 3 Φεβρουαρίου', t: 'Πρώτη μέρα στο χιόνι', img: 'wGud13', tz: '+04:00', date: '2027-02-03',
     sum: 'Παίρνουμε τριήμερη κάρτα, ζεσταινόμαστε σε εύκολες πίστες και μαθαίνουμε το βουνό.', facts: [['board', 'Όλη μέρα board'], ['home', 'ως 2.993 μ.'], ['euro', 'Κάρτα 3 ημερών 305 GEL']], items: [
     { k: 'stop', tm: '09:30', t: 'Κάρτα λιφτ', s: 'gud', x: 'Πάρτε την τριήμερη, βγαίνει φθηνότερη.' },
     { k: 'board', tm: '10:00', t: 'Snowboard', s: 'gud', x: 'Ζέσταμα σε εύκολες πίστες, μετά ό,τι θέλει η παρέα.', ic: 'board', dur: 'ως τις 17:00' },
-    { k: 'rest', tm: '17:00', t: 'Ξεκούραση και δείπνο', x: 'Πίσω στο κατάλυμα.', ic: 'bed' }
+    { k: 'rest', tm: '17:00', t: 'Ξεκούραση και δείπνο', s: 'stay', x: 'Πίσω στο κατάλυμα.', ic: 'bed' }
   ]},
   { id: 'thu', s: 'Πε', num: 4, d: 'Πέμπτη 4 Φεβρουαρίου', t: 'Η μεγάλη μέρα', img: 'wTurn', tz: '+04:00', date: '2027-02-04',
     sum: 'Μέρα χωρίς πρόγραμμα, επίτηδες. Εδώ χωράνε paragliding, freeride, jacuzzi και το καλύτερο βράδυ.', facts: [['board', 'Όλη μέρα board'], ['star', 'Χώρος για έξτρα'], ['moon', 'Το βράδυ για πάρτι']], items: [
     { k: 'board', tm: '10:00', t: 'Snowboard', s: 'gud', x: 'Ή ένα από τα extreme, αν ψηθείτε.', ic: 'board', dur: 'ως τις 17:00' },
-    { k: 'rest', tm: '17:00', t: 'Ξεκούραση και δείπνο', x: 'Πίσω στο κατάλυμα.', ic: 'bed' }
+    { k: 'rest', tm: '17:00', t: 'Ξεκούραση και δείπνο', s: 'stay', x: 'Πίσω στο κατάλυμα.', ic: 'bed' }
   ]},
   { id: 'fri', s: 'Πα', num: 5, d: 'Παρασκευή 5 Φεβρουαρίου', t: 'Τελευταίες κατεβασιές', img: 'wGud25', tz: '+04:00', date: '2027-02-05',
     sum: 'Τρίτη και τελευταία μέρα στην πίστα. Το βράδυ επιστρέφουμε τα boards και κοιμόμαστε νωρίς.', facts: [['board', 'Όλη μέρα board'], ['bag', 'Βαλίτσες από το βράδυ']], items: [
     { k: 'board', tm: '10:00', t: 'Snowboard', s: 'gud', x: 'Ό,τι δεν προλάβατε τις δύο πρώτες μέρες.', ic: 'board', dur: 'ως τις 17:00' },
-    { k: 'stop', tm: '17:00', t: 'Επιστροφή εξοπλισμού', s: 'rent', x: 'Φορτώστε το αυτοκίνητο από απόψε.', tips: ['Το Σάββατο φεύγετε 06:00: έτοιμες βαλίτσες και ξυπνητήρια από το βράδυ.'] }
+    { k: 'stop', tm: '17:00', t: 'Επιστροφή εξοπλισμού', s: 'rent', x: 'Στο New Gudauri με το αμάξι. Φορτώστε το από απόψε.', tips: ['Το Σάββατο φεύγετε 06:00: έτοιμες βαλίτσες και ξυπνητήρια από το βράδυ.'] }
   ]},
   { id: 'sat', s: 'Σα', num: 6, d: 'Σάββατο 6 Φεβρουαρίου', t: 'Diamond Bridge και αντίο', img: 'skybike', tz: '+04:00', date: '2027-02-06',
     sum: 'Φεύγουμε χαράματα για τη γυάλινη γέφυρα στο Dashbashi. Το απόγευμα Τιφλίδα, τελευταίο δείπνο και λεωφορείο για το αεροδρόμιο.', facts: [['car', '~6 ώρες οδήγηση συνολικά'], ['warn', 'Η γέφυρα κλείνει με χιόνι'], ['bus', 'Λεωφορείο 23:00']], items: [
@@ -319,9 +325,9 @@ const STORY = [
 
 /* Σύνολα στον χάρτη */
 const MAPSETS = {
-  all: ['Όλο το ταξίδι', ['kut', 'old', 'jvari', 'ananuri', 'gud', 'bridgeD']],
-  tue: ['Τρίτη', ['bus', 'locker', 'old', 'peace', 'car', 'sameba', 'chron', 'jvari', 'sveti', 'gud']],
-  sat: ['Σάββατο', ['gud', 'bridgeD', 'stg', 'fall', 'car', 'peace', 'bus']],
+  all: ['Όλο το ταξίδι', ['kut', 'old', 'jvari', 'ananuri', 'stay', 'bridgeD']],
+  tue: ['Τρίτη', ['bus', 'locker', 'old', 'peace', 'car', 'sameba', 'chron', 'jvari', 'sveti', 'stay']],
+  sat: ['Σάββατο', ['stay', 'bridgeD', 'stg', 'fall', 'car', 'peace', 'bus']],
   city: ['Ιδέες στην Τιφλίδα', ['narikala', 'fabrika', 'winebar', 'mtats', 'sulfur', 'peace']]
 };
 

@@ -20,7 +20,7 @@ const isNight = e => ['oldmonkey', 'snowtime', 'blackdog', 'canudos'].includes(e
 const spotIcon = id => SPOTS[id].ic || (EXTRAS.find(e => e.s === id) ? CATI[EXTRAS.find(e => e.s === id).cat] : 'pin');
 
 /* ============ ΚΑΤΑΣΤΑΣΗ ============ */
-let S = { ex: {}, mode: 'normal', outfit: false, ck: {}, day: null, mapset: 'all', bk: {}, mm: 'trip', gs: 'ski', stay: null };
+let S = { ex: {}, mode: 'normal', outfit: false, ck: {}, day: null, mapset: 'all', bk: {}, mm: 'trip', gs: 'ski' };
 try { Object.assign(S, JSON.parse(localStorage.getItem('g27') || '{}')); } catch (e) {}
 if (!MAPSETS[S.mapset]) S.mapset = 'all';
 const save = () => { try { localStorage.setItem('g27', JSON.stringify(S)); } catch (e) {} };
@@ -111,7 +111,7 @@ function row(d, it, st) {
   const attr = it.ex ? `data-extra="${it.ex}"` : `data-item="${d.id}:${it.i}"`;
   const ic = IC[it.ic] || (it.ex ? IC[CATI[it.cat]] : IC[(it.s && SPOTS[it.s].ic) || 'pin']);
   const ex = it.ex && EXTRAS.find(e => e.id === it.ex);
-  const thumb = ex ? exPic(ex) : it.k !== 'move' && it.s && !['locker', 'car', 'rent', 'bus'].includes(it.s) ? (GAL[it.s] || [])[0] : '';
+  const thumb = ex ? exPic(ex) : it.k !== 'move' && it.s && !['locker', 'car', 'rent', 'bus', 'stay'].includes(it.s) ? (GAL[it.s] || [])[0] : '';
   const th2 = it.k === 'board' ? { wed: 'piste', thu: 'wUns', fri: 'gud_pano' }[d.id] : thumb;
   return `<li class="st st-${it.k} ${st}" ${it.ex ? `style="--c:${CATC[it.cat]}"` : ''}><button ${attr}><time>${tmLabel(it.tm) === it.tm ? it.tm : '00:00'}</time><span class="nd">${ic}</span><span class="st-b"><b>${it.t}</b>${it.dur ? `<em>${it.dur}</em>` : ''}${it.ex ? `<em class="ex">Έξτρα, ${eurTag(ex)}</em>` : ''}${it.x ? `<small>${it.x}</small>` : ''}${st === 'now' ? '<strong>Τώρα</strong>' : ''}</span>${th2 ? `<img ${pi(th2, small)} alt="" loading="lazy">` : `<span class="go">${IC.chev}</span>`}</button></li>`;
 }
@@ -193,9 +193,9 @@ const GAS = { new: 'New Gudauri', up: 'Πάνω χωριό', mid: 'Κέντρο'
 /* Προτάσεις για κάθε μέρα: l = λιφτ, p = πίστες (θέση στο GPISTES) */
 const GR = [
   { n: 'Όλο το βουνό', s: 'Πάτα ένα λιφτ ή μια πίστα' },
-  { n: 'Τετάρτη: ζέσταμα', s: 'Good Aura και Shino, μπλε πίστες', l: ['good', 'shin'], p: [19, 20, 21, 22, 23], t: ['Ανέβα με τη γόνδολα <b>Good Aura</b> από το New Gudauri.', 'Κατέβα την <b>Goodaura 1</b>, μπλε, ως κάτω. Δύο τρεις φορές.', 'Από πάνω πάρε την <b>Tatra 1</b>, που σε βγάζει στη βάση του λιφτ <b>Shino</b>.', 'Ανέβα με το Shino και γύρνα από την Goodaura 1 στο New Gudauri.'] },
-  { n: 'Πέμπτη: ψηλά', s: 'Kudebi, οι κόκκινες, 2.993 μ.', l: ['good', 'kude'], p: [23, 24, 25, 26, 36, 37, 38, 39], t: ['Γόνδολα <b>Good Aura</b> ως πάνω και λίγο κατέβασμα ως τη βάση του <b>Kudebi</b>.', 'Το Kudebi φτάνει στα 2.993 μ., το ψηλότερο σημείο με λιφτ.', 'Κόκκινες <b>Kudebi 1, 2 και 3</b>, με μπλε συνέχεια ως τη βάση του λιφτ.', 'Με δυνατό αέρα μπορεί να κλείσει. Ξεκινήστε από εδώ το πρωί.'] },
-  { n: 'Παρασκευή: πίσω πλευρά', s: 'Πάνω από τη ράχη, προς Kobi', l: ['good', 'kobi', 'kob2'], p: [27, 29, 23], t: ['Γόνδολα <b>Good Aura</b>, μετά η γόνδολα <b>Kobi Pass</b> ως τη ράχη.', 'Κατέβα την πίστα <b>Kobi</b> στη βόρεια πλευρά.', 'Γύρνα με τη γόνδολα <b>Kobi</b> στη ράχη και πάρε την <b>Frini</b> προς Γκουνταούρι.', '<b>Ρώτα πριν πας τι ώρα φεύγει η τελευταία γόνδολα</b>. Αν τη χάσεις, μένεις στην άλλη πλευρά του βουνού.'] }
+  { n: 'Τετάρτη: ζέσταμα', s: 'Shino και Good Aura, μπλε πίστες', l: ['shin', 'good'], p: [19, 20, 21, 22, 23], t: ['Ανέβα με το <b>Shino</b>, το πιο κοντινό λιφτ στο κατάλυμά μας.', 'Κατέβα την <b>Tatra 1</b>, μπλε, που γυρίζει στη βάση του. Δύο τρεις φορές.', 'Μετά πάρε την <b>Goodaura 1</b> ως το New Gudauri και ανέβα με τη γόνδολα <b>Good Aura</b>.', 'Τελευταία κατεβασιά ξανά η Tatra 1, για να βγεις κοντά στο σπίτι.'] },
+  { n: 'Πέμπτη: ψηλά', s: 'Kudebi, οι κόκκινες, 2.993 μ.', l: ['shin', 'kude'], p: [19, 20, 21, 22, 23, 24, 25, 26, 36, 37, 38, 39], t: ['<b>Shino</b> ως πάνω και λίγο κατέβασμα στην Goodaura 1, ως τη βάση του <b>Kudebi</b>.', 'Το Kudebi φτάνει στα 2.993 μ., το ψηλότερο σημείο με λιφτ.', 'Κόκκινες <b>Kudebi 1, 2 και 3</b>, με μπλε συνέχεια ως τη βάση του λιφτ.', 'Με δυνατό αέρα μπορεί να κλείσει. Ξεκινήστε από εδώ το πρωί.', 'Για το σπίτι: από την κορυφή του Shino, <b>Tatra 1</b>.'] },
+  { n: 'Παρασκευή: πίσω πλευρά', s: 'Πάνω από τη ράχη, προς Kobi', l: ['shin', 'kobi', 'kob2'], p: [27, 29, 19, 20, 21, 22], t: ['<b>Shino</b> ως πάνω, μετά η γόνδολα <b>Kobi Pass</b> ως τη ράχη.', 'Κατέβα την πίστα <b>Kobi</b> στη βόρεια πλευρά.', 'Γύρνα με τη γόνδολα <b>Kobi</b> στη ράχη και πάρε την <b>Frini</b>, μετά την <b>Tatra 1</b> για το σπίτι.', '<b>Ρώτα πριν πας τι ώρα φεύγει η τελευταία γόνδολα</b>. Αν τη χάσεις, μένεις στην άλλη πλευρά του βουνού.'] }
 ];
 let gLay = null, gSel = 0, gCards = [], gFit = null;
 const gxy = p => [-p[1], p[0]], gName = a => (GAREAS.find(x => x.id === a) || { n: GAT[a][0] }).n;
@@ -238,8 +238,8 @@ function gDraw() {
   GPEAKS.forEach(k => gLabel(k.p, `<svg viewBox="0 0 10 8"><path d="M5 0 10 8H0Z"/></svg><span>${k.n}<small>${k.h} μ.</small></span>`, 'gl-k', 8));
   const cnt = a => GPOIS.filter(p => p.k === S.gs && p.a === a).length;
   GAREAS.forEach((x, i) => { if (ski ? x.id === 'mid' : !cnt(x.id)) return; gLabel(x.p, `<b>${GAS[x.id]}</b>${ski ? '' : `<i>${cnt(x.id)}</i>`}`, 'gl-a', 50 - i * 2 + (x.id === 'mid' ? -6 : 0), () => ski ? openSheet(areaHtml(x.id, 'bed')) : gPick(gCards.findIndex(c => c.id === x.id), true), x.id === 'new' ? 'r' : 'l').area = true; });
-  if (!ski) GPOIS.forEach((p, i) => { if (p.k !== S.gs) return; const m = gLabel(p.p, `<i>${IC[GSETS[p.k][1]]}</i><span>${p.n}</span>`, 'gl-p', p.n === S.stay ? 90 : 10, () => openSheet(poiHtml(i))); m.poi = true; });
-  const st = S.stay && GPOIS.find(p => p.k === 'bed' && p.n === S.stay);
+  if (!ski) GPOIS.forEach((p, i) => { if (p.k !== S.gs || p.own) return; const m = gLabel(p.p, `<i>${IC[GSETS[p.k][1]]}</i><span>${p.n}</span>`, 'gl-p', 10, () => openSheet(poiHtml(i))); m.poi = true; });
+  const st = GPOIS.find(p => p.own);
   if (st) gLabel(st.p, `<i>${IC.bed}</i><span>Μένουμε εδώ</span>`, 'gl-s', 99, () => openSheet(poiHtml(GPOIS.indexOf(st))));
   gWeights(); gTidy();
 }
@@ -285,13 +285,12 @@ function liftHtml(id) {
 }
 function pisteHtml(i) { const x = GPISTES[i]; return sbg(`<h2>${x[0] === 'Σύνδεση' ? 'Συνδετική πίστα' : x[0]}</h2><p class="when" style="color:${GC[x[1]]}">${GD[x[1]]}</p><p>${x[0] === 'Pirveli' ? 'Φωτίζεται για το νυχτερινό. Τις τελευταίες σεζόν ήταν Παρασκευή και Σάββατο, 20:00–22:00.' : x[1] === 'i' ? 'Από τις πιο απότομες σημαδεμένες πίστες του Γκουνταούρι.' : x[1] === 'x' ? 'Χωρίς λιφτ, εδώ ανεβαίνουν μόνο με τα πόδια ή με οδηγό.' : x[1] === 'n' ? 'Για ζέσταμα ή για όποιον ξεκινάει τώρα.' : 'Πλατιά και άνετη, για ζέσταμα και ταχύτητα.'}</p>`); }
 const gdist = m => m < 100 ? 'δίπλα στο' : `~${m} μ. από το`;
-const poiRow = p => { const i = GPOIS.indexOf(p); return `<button data-poi="${i}"><span><b>${p.n}</b><small>${p.lift ? `${gdist(p.m)} λιφτ ${GLIFTS.find(l => l.id === p.lift).n}` : gName(p.a)}</small></span>${p.n === S.stay && p.k === 'bed' ? `<em>Μένουμε εδώ</em>` : ''}${IC.chev}</button>`; };
-function areaHtml(a, k) { const l = GPOIS.filter(p => p.a === a && p.k === k).sort((x, y) => (x.m || 0) - (y.m || 0)); return sbg(`<h2>${gName(a)}</h2><p class="when">${GAT[a][0]}</p><p>${GAT[a][1]}</p><h3>${GSETS[k][0]}</h3><div class="plist2">${l.map(poiRow).join('')}</div>${k === 'bed' ? '<p class="fine">Οι αποστάσεις είναι σε ευθεία γραμμή. Δεν είναι όλα τα καταλύματα στον χάρτη.</p>' : ''}`); }
+const poiRow = p => { const i = GPOIS.indexOf(p); return `<button data-poi="${i}"><span><b>${p.n}</b><small>${p.lift ? `${gdist(p.m)} λιφτ ${GLIFTS.find(l => l.id === p.lift).n}` : gName(p.a)}</small></span>${p.own ? `<em>Μένουμε εδώ</em>` : ''}${IC.chev}</button>`; };
+function areaHtml(a, k) { const l = GPOIS.filter(p => p.a === a && p.k === k).sort((x, y) => (y.own || 0) - (x.own || 0) || (x.m || 0) - (y.m || 0)); return sbg(`<h2>${gName(a)}</h2><p class="when">${GAT[a][0]}</p><p>${GAT[a][1]}</p><h3>${GSETS[k][0]}</h3><div class="plist2">${l.map(poiRow).join('')}</div>${k === 'bed' ? '<p class="fine">Οι αποστάσεις είναι σε ευθεία γραμμή. Δεν είναι όλα τα καταλύματα στον χάρτη.</p>' : ''}`); }
 function poiHtml(i) {
-  const p = GPOIS[i], mine = p.n === S.stay;
-  return sbg(`<h2>${p.n}</h2><p class="when">${gName(p.a)}</p>${p.lift ? `<p>${gdist(p.m).replace(/^./, c => c.toUpperCase())} λιφτ <b>${GLIFTS.find(l => l.id === p.lift).n}</b>${p.m < 100 ? '' : ', σε ευθεία γραμμή'}.</p>` : ''}${p.k === 'bed' || p.a === 'view' || p.a === 'slope' ? `<p>${GAT[p.a][1]}</p>` : ''}${p.k === 'bed' ? `<button class="tog ${mine ? 'on' : ''}" data-stay="${p.n}">${mine ? IC.check : IC.bed}<span>${mine ? 'Μένουμε εδώ. Βγάλ’ το' : 'Εδώ μένουμε'}</span></button>` : ''}`) + `<div class="acts"><a class="go" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${p.ll.join(',')}">${IC.nav}Πλοήγηση</a>${p.tel ? `<a class="tel" href="tel:${p.tel}">${IC.call}Κλήση</a>` : ''}<a target="_blank" rel="noopener" href="${mapOpen(p.n.replace(/,.*/, '') + ' Gudauri')}">${IC.pin}Google Maps</a></div>`;
+  const p = GPOIS[i];
+  return sbg(`<h2>${p.n}</h2><p class="when">${gName(p.a)}</p>${p.lift ? `<p>${gdist(p.m).replace(/^./, c => c.toUpperCase())} λιφτ <b>${GLIFTS.find(l => l.id === p.lift).n}</b>${p.m < 100 ? '' : ', σε ευθεία γραμμή'}.</p>` : ''}${p.k === 'bed' || p.a === 'view' || p.a === 'slope' ? `<p>${GAT[p.a][1]}</p>` : ''}${p.own ? '<p>Η γόνδολα και τα μαγαζιά του New Gudauri είναι ~1,1 km σε ευθεία, άρα εκεί πάμε με αμάξι ή ταξί.</p>' : ''}`) + `<div class="acts"><a class="go" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${p.ll.join(',')}">${IC.nav}Πλοήγηση</a>${p.tel ? `<a class="tel" href="tel:${p.tel}">${IC.call}Κλήση</a>` : ''}<a target="_blank" rel="noopener" href="${mapOpen(p.own ? p.ll.join(',') : p.n.replace(/,.*/, '') + ' Gudauri')}">${IC.pin}Google Maps</a></div>`;
 }
-function setStay(n) { S.stay = S.stay === n ? null : n; save(); buzz(14); toast(S.stay ? 'Μπήκε στον χάρτη σου' : 'Βγήκε από τον χάρτη'); gDraw(); close(); }
 function whereAmI() {
   if (!navigator.geolocation) return toast('Το κινητό δεν δίνει τοποθεσία');
   toast('Ψάχνω πού είσαι…');
@@ -393,7 +392,7 @@ function itemHtml(day, i) {
   return `<figure class="gal gal-i">${IC[it.ic] || IC.pin}</figure><div class="sb"><h2>${it.t}</h2><p class="when">${when}</p>${it.x ? `<p class="sb-x">${it.x}</p>` : ''}${it.tips ? `<h3>Καλό να ξέρεις</h3><ul class="tips">${it.tips.map(t => `<li>${t}</li>`).join('')}</ul>` : ''}${foot}</div>`;
 }
 const extraHtml = id => { const e = EXTRAS.find(x => x.id === id); return spotHtml(e.s, { extra: e, title: e.n, x: e.x, when: `${dname(e.d)}, ${tmLabel(e.tm)}` }); };
-const sosHtml = () => `<div class="sb sb-sos"><h2>Έκτακτη ανάγκη</h2><a class="c112" href="tel:112">${IC.call}<span><b>Κάλεσε 112</b><small>Ασθενοφόρο, αστυνομία, πυροσβεστική</small></span></a><h3>Τι λες</h3><ul class="tips"><li>Πού είσαι: «Gudauri, ski resort» ή τη διεύθυνση του καταλύματος.</li><li>Στην πίστα, ειδοποίησε πρώτα τον υπάλληλο στο πιο κοντινό λιφτ. Η ομάδα διάσωσης φτάνει πιο γρήγορα.</li><li>Μετά πάρε την ασφαλιστική σου. Το τηλέφωνο είναι στο συμβόλαιο.</li></ul><h3>Ελληνικές αρχές</h3>${telList(PHONES.slice(1, 3))}</div>`;
+const sosHtml = () => `<div class="sb sb-sos"><h2>Έκτακτη ανάγκη</h2><a class="c112" href="tel:112">${IC.call}<span><b>Κάλεσε 112</b><small>Ασθενοφόρο, αστυνομία, πυροσβεστική</small></span></a><h3>Τι λες</h3><ul class="tips"><li>Πού είσαι: στο κατάλυμα λες «Upper Gudauri, near Shino lift» και τις συντεταγμένες <b>42.47553, 44.48047</b>.</li><li>Στην πίστα, ειδοποίησε πρώτα τον υπάλληλο στο πιο κοντινό λιφτ. Η ομάδα διάσωσης φτάνει πιο γρήγορα.</li><li>Μετά πάρε την ασφαλιστική σου. Το τηλέφωνο είναι στο συμβόλαιο.</li></ul><h3>Ελληνικές αρχές</h3>${telList(PHONES.slice(1, 3))}</div>`;
 
 /* ============ ΑΝΟΙΓΜΑ / ΚΛΕΙΣΙΜΟ, με το «πίσω» του κινητού ============ */
 let over = null, lastFocus = null;
@@ -597,7 +596,7 @@ function costChange(fn) { const a = $('#totE').textContent; fn(); save(); render
 
 /* ============ ΠΑΤΗΜΑΤΑ ============ */
 document.addEventListener('click', e => {
-  const t = e.target.closest('a[href^="#/"],[data-close],[data-day],[data-goday],[data-item],[data-extra],[data-ex],[data-spot],[data-set],[data-book],[data-gmap],[data-mm],[data-gs],[data-gc],[data-poi],[data-stay],[data-lift],[data-me],[data-bk],[data-step],[data-mode],[data-story],[data-deck],[data-dk],[data-dkun],[data-share],[data-copy],[data-addall],[data-syp],[data-syn],#sosBtn,#topBack,#inst');
+  const t = e.target.closest('a[href^="#/"],[data-close],[data-day],[data-goday],[data-item],[data-extra],[data-ex],[data-spot],[data-set],[data-book],[data-gmap],[data-mm],[data-gs],[data-gc],[data-poi],[data-lift],[data-me],[data-bk],[data-step],[data-mode],[data-story],[data-deck],[data-dk],[data-dkun],[data-share],[data-copy],[data-addall],[data-syp],[data-syn],#sosBtn,#topBack,#inst');
   if (!t) return; const d = t.dataset;
   if (t.matches('a[href^="#/"]')) { e.preventDefault(); return go(t.getAttribute('href').slice(2)); }
   if ('close' in d) return close();
@@ -614,7 +613,6 @@ document.addEventListener('click', e => {
   if (d.gs) return setGud(d.gs);
   if (d.gc) return +d.gc === gSel ? gOpen() : gPick(+d.gc, true);
   if (d.poi) return openSheet(poiHtml(+d.poi));
-  if (d.stay) return setStay(d.stay);
   if (d.lift) return openSheet(liftHtml(d.lift));
   if ('me' in d) return whereAmI();
   if (d.step) { bkOpen = bkOpen === d.step ? '' : d.step; return bkDraw(d.step); }
