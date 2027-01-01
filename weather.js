@@ -90,7 +90,7 @@ function wTrip() {
   <ul class="wsum"><li><b>−3° / −13°</b><span>Συνήθης μέρα και νύχτα στο σπίτι. Στην κορυφή ~5° πιο κρύο.</span></li><li><b>4 στις 11</b><span>Χρονιές με πάνω από 20 cm φρέσκο εκείνη τη βδομάδα.</span></li><li><b>~7 ώρες</b><span>Ήλιος τη μέρα, κατά μέσο όρο.</span></li></ul>`;
 }
 function wxBody() {
-  if (!wx) return `<div class="pad"><p class="wload">${wxErr ? 'Δεν φόρτωσε ο καιρός. Χρειάζεται internet την πρώτη φορά.' : 'Φορτώνει ο καιρός…'}</p></div>`;
+  if (!wx) return `<div class="pad"><p class="wload">${wxErr ? 'Η πρόγνωση δεν φόρτωσε. Δες αν έχεις internet και ξαναδοκίμασε.' : 'Φορτώνει ο καιρός…'}</p>${wxErr ? `<button class="btn btn-ink wide" data-wseg="7">Δοκίμασε ξανά</button>${wTrip()}` : ''}</div>`;
   const l = wDays(); if (!l.length) return `<div class="pad"><p class="wload">Η αποθηκευμένη πρόγνωση έληξε. Άνοιξε το site με internet.</p></div>`;
   const wk = l.slice(0, 7), best = wk.filter((d, i) => i || d.t !== tbs().slice(0, 10) || tbs().slice(11, 13) < 13).sort((a, b) => a.s - b.s || a.gust - b.gust)[0], snow7 = sum(wk.map(d => d.sn)), seg = ['7', '16', 'm'].indexOf(wxSeg);
   const head = `<p class="wlead">${best.s < 2 ? `Καλύτερη μέρα για board: <b>${dlong(best.t)}</b>.` : 'Καμία μέρα δεν φαίνεται ιδανική.'} ${snow7 >= 1 ? `Περιμένουμε ~${Math.round(snow7)} cm φρέσκο ψηλά μέσα στη βδομάδα.` : 'Χωρίς νέο χιόνι μέσα στη βδομάδα.'}</p>`;

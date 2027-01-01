@@ -600,7 +600,7 @@ document.addEventListener('click', e => {
   if (d.mm) { if (d.mm === S.mm) return; S.mm = d.mm; save(); return render(); }
   if (d.gs) return setGud(d.gs);
   if (d.wday) return openSheet(wDayHtml(d.wday));
-  if (d.wseg) { wxSeg = d.wseg; const y = scrollY; drawWx(); return scrollTo(0, y); }
+  if (d.wseg) { wxSeg = d.wseg; if (!wx) { wxErr = false; return loadWx(); } const y = scrollY; drawWx(); return scrollTo(0, y); }
   if (d.gc) return +d.gc === gSel ? gOpen() : gPick(+d.gc, true);
   if (d.poi) return openSheet(poiHtml(+d.poi));
   if (d.lift) return openSheet(liftHtml(d.lift));
