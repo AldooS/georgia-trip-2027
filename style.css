@@ -309,3 +309,7 @@ body[data-route=extras] .toast{bottom:calc(var(--nav) + var(--sb) + 84px)}
 .rprof{display:block;width:100%;height:auto}.rprof text{font:600 11.5px "Commissioner",sans-serif;fill:#516475;stroke:none}.rprof .h{font-size:13px;font-weight:750;fill:var(--ink)}.rprof path[fill]:not([stroke]){stroke:none}
 .rflat{display:flex;align-items:center;gap:8px;margin:4px 0 10px;font-size:14.5px;font-weight:650}.rflat i{width:22px;height:7px;border-radius:4px;background:#e39a12}.rmeta{margin:10px 0 4px;font-size:15px;color:var(--slate)}.sb .rprof{margin-bottom:12px}
 .rbar button{max-width:none}
+
+.rcard em{width:84px}#rseg{margin-bottom:12px}
+.drs{margin:20px 18px 0;padding-top:4px}.drs-h{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.drs-h h2{font-size:22px;font-weight:850;letter-spacing:-.025em}.drs-h b{font-size:22px;font-weight:900;letter-spacing:-.02em;white-space:nowrap}.drs>p{margin:4px 0 12px;color:var(--slate);line-height:1.42}
+.drs-b{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.drs-b .btn{padding:10px 8px;font-size:15.5px}.drs-r{min-height:44px;margin-top:4px;font-size:15px;font-weight:650;color:var(--ink2);text-decoration:underline;text-underline-offset:3px}.drs+.tlw{margin-top:14px}

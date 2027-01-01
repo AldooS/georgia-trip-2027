@@ -1,7 +1,7 @@
-const V = 'g27-v15', TILES = 'g27-tiles';
-importScripts('data.js?v=15');
+const V = 'g27-v16', TILES = 'g27-tiles';
+importScripts('data.js?v=16');
 const pics = [...new Set([...Object.values(GAL).flat(), ...Object.values(XPIC), ...DAYS.map(d => d.img), ...STORY.map(s => s.img), 'food', 'adjar', 'piste', 'para1', 'wPowder', 'gud_pano'])];
-const FILES = ['./', 'style.css?v=15', 'app.js?v=15', 'data.js?v=15', 'resort.js?v=15', 'trip.js?v=15', 'plan.js?v=15', 'runs.js?v=15', 'img/tmap.webp', 'weather.js?v=15', 'img/gmap.webp', 't/gmap.webp', 'lib/leaflet.js', 'lib/leaflet.css', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png',
+const FILES = ['./', 'style.css?v=16', 'app.js?v=16', 'data.js?v=16', 'resort.js?v=16', 'trip.js?v=16', 'plan.js?v=16', 'runs.js?v=16', 'img/tmap.webp', 'weather.js?v=16', 'img/gmap.webp', 't/gmap.webp', 'lib/leaflet.js', 'lib/leaflet.css', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png',
   ...['greek', 'latin', 'latin-ext'].map(n => `fonts/commissioner-${n}-wght-normal.woff2`), ...pics.map(p => `img/${p}.webp`), ...pics.map(p => `t/${p}.webp`)];
 self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== V && x !== TILES).map(x => caches.delete(x)))).then(() => self.clients.claim())));

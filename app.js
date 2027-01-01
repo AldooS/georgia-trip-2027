@@ -98,7 +98,7 @@ function viewHome() {
   <h2 class="h2">Οι μέρες</h2>
   <nav class="dl" aria-label="Οι μέρες">${DAYS.map(d => `<button data-goday="${d.id}" class="${d.id === today ? 'now' : ''}"><span class="dl-d"><small>${d.s}</small><b>${d.num}</b></span><span><b>${d.t}</b>${d.id === today ? '<small>Σήμερα</small>' : ''}</span><img ${pi(d.img, small)} alt=""></button>`).join('')}</nav>
   <div id="wx"></div>
-  <a class="rcard" href="#/runs"><span><b>Πόσο θα τσουλάμε;</b><small>Μήκη για κάθε πίστα και συνδυασμοί</small></span>${IC.chev}<i>${['tatra', 'soliko', 'frini'].map(k => { const x = runOf(k); return `<u><em>${x.n}</em><s style="width:${(x.l / RUNS[0].l * 50).toFixed(1)}%"></s><strong>${km(x.l)} km</strong></u>`; }).join('')}</i></a>
+  <a class="rcard" href="#/runs"><span><b>Θα τσουλήσουμε ~${Math.round(RDAYS.reduce((a, d) => a + rnSum(d).l, 0) / 1000)} km</b><small>Οι πίστες μας σε τρεις μέρες</small></span>${IC.chev}<i>${RDAYS.map(d => { const t = rnSum(d); return `<u><em>${dname(d)}</em><s style="width:${(t.l / Math.max(1, ...RDAYS.map(q => rnSum(q).l)) * 42).toFixed(1)}%"></s><strong>${km(t.l)} km</strong></u>`; }).join('')}</i></a>
   <h2 class="h2">Χρήσιμα</h2>
   <nav class="ug" aria-label="Χρήσιμα">${USE.map(u => `<a href="#/${u[0]}">${IC[u[1]]}<b>${u[2]}</b><small>${u[3]()}</small></a>`).join('')}</nav>
   <p class="hl"><a href="#/install">Βάλ' το στο κινητό σου</a><a href="#/about">Πηγές και φωτογραφίες</a></p></div>`;
@@ -119,7 +119,7 @@ function row(d, it, st) {
   const th2 = it.k === 'board' ? { wed: 'piste', thu: 'wUns', fri: 'gud_pano' }[d.id] : thumb;
   return `<li class="st st-${it.k} ${st}" ${it.ex ? `style="--c:${CATC[it.cat]}"` : ''}><button ${attr}><time>${tmLabel(it.tm) === it.tm ? it.tm : '00:00'}</time><span class="nd">${ic}</span><span class="st-b"><b>${it.t}</b>${it.dur ? `<em>${it.dur}</em>` : ''}${it.ex ? `<em class="ex">Έξτρα, ${eurTag(ex)}</em>` : ''}${it.x ? `<small>${it.x}</small>` : ''}${st === 'now' ? '<strong>Τώρα</strong>' : ''}</span>${th2 ? `<img ${pi(th2, small)} alt="" loading="lazy">` : `<span class="go">${IC.chev}</span>`}</button></li>`;
 }
-const dayMap = id => id === 'mon' || id === 'sun' ? '' : `<button class="btn dmap" data-dmap="${id}">${IC.map}${id === 'tue' || id === 'sat' ? 'Η μέρα στον χάρτη' : 'Πίστες και λιφτ στον χάρτη'}</button>${id === 'tue' || id === 'sat' ? '' : `<a class="btn dmap dm2" href="#/runs">${IC.lift}Πόσα km είναι κάθε πίστα</a>`}`;
+const dayMap = id => id === 'tue' || id === 'sat' ? `<button class="btn dmap" data-dmap="${id}">${IC.map}Η μέρα στον χάρτη</button>` : '';
 function dayPane(id) {
   const d = DAYOF[id], i = DAYS.indexOf(d), its = dayItems(d), n = Date.now(), cur = during() ? nowNext().now : null;
   let last = '', html = '';
@@ -130,7 +130,7 @@ function dayPane(id) {
   });
   const sug = EXTRAS.filter(e => e.d === id && !S.ex[e.id] && satOk(e.id)), pv = DAYS[i - 1], nx = DAYS[i + 1];
   return `<header class="dh"><img ${pi(d.img, big)} alt=""><div><small>${d.d}</small><h1>${d.t}</h1></div></header>
-  <div class="dsum"><p>${d.sum}</p><ul>${d.facts.map(f => `<li>${IC[f[0]]}${f[1]}</li>`).join('')}</ul>${dayMap(id)}</div>${dayWx(id)}${id === 'sat' ? satCard() : ''}
+  <div class="dsum"><p>${d.sum}</p><ul>${d.facts.map(f => `<li>${IC[f[0]]}${f[1]}</li>`).join('')}</ul>${dayMap(id)}</div>${dayWx(id)}${id === 'sat' ? satCard() : ''}${dayRuns(id)}
   <div class="tlw">${html}</ol></div>
   ${sug.length ? `<section class="sug"><h3>Χωράνε και αυτά ${{ mon: 'τη Δευτέρα', tue: 'την Τρίτη', wed: 'την Τετάρτη', thu: 'την Πέμπτη', fri: 'την Παρασκευή', sat: 'το Σάββατο', sun: 'την Κυριακή' }[id]}</h3></section><div class="rail">${sug.map(xcard).join('')}</div>` : ''}
   <nav class="pager" aria-label="Άλλη μέρα">${pv ? `<button data-day="${pv.id}" class="pv">${IC.back}<span><small>Πριν</small><b>${dname(pv.id)}</b></span></button>` : ''}${nx ? `<button data-day="${nx.id}" class="nx"><span><small>${nx.d.split(' ')[0]}</small><b>${nx.t}</b></span>${IC.chev}</button>` : `<button data-story class="nx"><span><small>Τέλος</small><b>Ξαναδές το ταξίδι</b></span>${IC.play}</button>`}</nav>`;
@@ -358,11 +358,34 @@ const RTIP = {
   home: 'Ό,τι πρέπει για τελευταία κατεβασιά την Παρασκευή. Πρόσεχε το επίπεδο στο τέλος της Frini, πριν μπεις στην Tatra 1.',
   steep: 'Ξεκινάς από το πιο απότομο κομμάτι και μετά αφήνεσαι στη Soliko 1.'
 };
-const rn = () => S.rn || (S.rn = {});
-function rnSum() { const l = Object.entries(rn()).filter(x => x[1] && runOf(x[0])); return l.reduce((a, [id, c]) => { const x = runOf(id); return { n: a.n + c, l: a.l + x.l * c, d: a.d + (x.t - x.b) * c }; }, { n: 0, l: 0, d: 0 }); }
+/* πρόταση για κάθε μέρα, στη σειρά που βγαίνει στο βουνό. Ό,τι αλλάζεις μένει στο κινητό σου */
+const RPLAN = {
+  wed: { r: { tatra: 4, good: 2 }, x: 'Ζέσταμα κοντά στο σπίτι. Ξεκινάτε και τελειώνετε με Tatra 1.' },
+  thu: { r: { kud1: 2, kud2: 2, kud3: 1, max: 1, tatra: 1 }, x: 'Πρωί στο Kudebi, όσο είναι ξεκούραστα τα πόδια. Αν βάλετε paragliding, βγάλτε δύο τρεις.' },
+  fri: { r: { tatra: 2, kobi: 2, home: 1 }, x: 'Πίσω πλευρά, και τελευταία κατεβασιά από τη ράχη ως το σπίτι.' }
+};
+const RDAYS = Object.keys(RPLAN);
+let rDay = 'wed';
+const rn = (d = rDay) => S.rd && S.rd[d] || RPLAN[d].r;
+const rnOwn = d => !!(S.rd && S.rd[d]);
+const rnList = d => { const m = rn(d); return [...new Set([...Object.keys(RPLAN[d].r), ...Object.keys(m)])].filter(k => m[k] && runOf(k)).map(k => [runOf(k), m[k]]); };
+const rnMap = d => { const l = rnList(d).map(x => x[0]); return { p: [...new Set(l.flatMap(x => x.p))], l: [...new Set(l.map(x => x.lift))] }; };
+function dayRuns(d) {
+  if (!RPLAN[d]) return ''; rDay = d; const t = rnSum(d), l = rnList(d);
+  return `<section class="drs" id="drs"><div class="drs-h"><h2>Οι κατεβασιές μας</h2><b>${km(t.l)} km</b></div><p>${rnOwn(d) ? `${t.n} ${t.n === 1 ? 'κατεβασιά' : 'κατεβασιές'}, ${t.d.toLocaleString('el-GR')} μ. υψομετρική.` : RPLAN[d].x}</p>
+  ${l.length ? `<ul class="rl">${l.map(([x]) => `<li><button class="rr" data-run="${x.id}"><span class="rr-h"><b>${x.of ? x.of.join(', μετά ') : x.n}</b></span><small>${km(x.l)} km η μία</small></button>${stepper(x)}</li>`).join('')}</ul>` : ''}
+  <div class="drs-b"><a class="btn" href="#/runs">${IC.plus}Κι άλλη πίστα</a><button class="btn" data-dmap="${d}">${IC.map}Στον χάρτη</button></div>${rnOwn(d) ? `<button class="drs-r" data-rn0="${d}">Γύρνα στην πρόταση</button>` : ''}</section>`;
+}
+function rnSum(d = rDay) { return rnList(d).reduce((a, [x, c]) => { return { n: a.n + c, l: a.l + x.l * c, d: a.d + (x.t - x.b) * c }; }, { n: 0, l: 0, d: 0 }); }
 function runBar() {
-  const t = rnSum(); if (!t.n) return '';
-  return `<div class="pbar rbar"><span><b>${km(t.l)} km σε ${t.n} ${t.n === 1 ? 'κατεβασιά' : 'κατεβασιές'}</b><small>${t.d.toLocaleString('el-GR')} μ. υψομετρική, ~${mins(t.l)} λεπτά κατέβασμα</small></span><button data-rn0>Μηδέν</button></div>`;
+  const t = rnSum();
+  return `<div class="pbar rbar"><span><b>${dname(rDay)}: ${km(t.l)} km</b><small>${t.n} ${t.n === 1 ? 'κατεβασιά' : 'κατεβασιές'}, ${t.d.toLocaleString('el-GR')} μ. υψομετρική, ~${mins(t.l)} λεπτά κατέβασμα</small></span><button data-goday="${rDay}">Δες τη μέρα</button></div>`;
+}
+const runSeg = () => `<div class="seg seg3" role="group" aria-label="Για ποια μέρα"><i style="transform:translateX(${RDAYS.indexOf(rDay) * 100}%)"></i>${RDAYS.map(d => `<button data-rday="${d}" aria-pressed="${d === rDay}">${dname(d)}</button>`).join('')}</div>`;
+function drawRuns() {
+  if (route === 'days') { const e = $('#drs'); if (e) e.outerHTML = dayRuns(curDay()); return; }
+  if (route !== 'runs') return;
+  $('#rseg').innerHTML = runSeg(); $('#rl').innerHTML = runList(); $('#cbs').innerHTML = COMBOS.map(comboCard).join(''); $('#rbar').innerHTML = runBar();
 }
 /* το προφίλ της πίστας από πάνω προς τα κάτω */
 function runProf(x, h = 150) {
@@ -378,7 +401,7 @@ const runList = () => RUNS.map(runRow).join('');
 const comboCard = x => `<li class="cb"><button data-run="${x.id}"><span class="cb-h"><b>${x.n}</b><em>${km(x.l)} km</em></span><small>${x.of.join(', μετά ')}</small>${runProf(x, 120)}</button><div><span>${x.t - x.b} μ. υψομετρική, ~${mins(x.l)} λεπτά</span>${stepper(x)}</div></li>`;
 function viewRuns() {
   return `<div class="pad"><p class="lead">Οι μεγάλες πίστες είναι γύρω στα <b>3 km</b>, περίπου όσο η Νέα Παραλία στη Θεσσαλονίκη, αλλά κατηφόρα.</p>
-  <h2 class="h2">Κάθε πίστα</h2><p class="rsub">Πάτα + για να μετρήσεις πόσα km βγαίνει η μέρα σου. Πάτα το όνομα για λεπτομέρειες.</p><ul class="rl" id="rl">${runList()}</ul>
+  <h2 class="h2">Κάθε πίστα</h2><p class="rsub">Διάλεξε μέρα και πάτα + για να μπει στο πρόγραμμά της. Πάτα το όνομα για λεπτομέρειες.</p><div id="rseg">${runSeg()}</div><ul class="rl" id="rl">${runList()}</ul>
   <h2 class="h2">Συνδυασμοί χωρίς λιφτ ενδιάμεσα</h2><ul class="cbs" id="cbs">${COMBOS.map(comboCard).join('')}</ul>
   <p class="fine">Τα μήκη τα μετρήσαμε πάνω στις πίστες του OpenStreetMap και στο ανάγλυφο του βουνού. Δεν είναι επίσημα νούμερα του χιονοδρομικού, και με στροφές κάνεις λίγο παραπάνω. Ο χρόνος είναι εκτίμηση για 30 km/h χωρίς στάσεις, χωρίς λιφτ και ουρές.</p></div>
   <div id="rbar" class="pbar-w">${runBar()}</div>`;
@@ -675,7 +698,7 @@ function costChange(fn) { const a = $('#totE').textContent; fn(); save(); render
 
 /* ============ ΠΑΤΗΜΑΤΑ ============ */
 document.addEventListener('click', e => {
-  const t = e.target.closest('a[href^="#/"],[data-close],[data-day],[data-goday],[data-item],[data-extra],[data-ex],[data-spot],[data-set],[data-book],[data-dmap],[data-run],[data-rn],[data-rn0],[data-runmap],[data-cat],[data-mm],[data-gs],[data-gc],[data-poi],[data-lift],[data-me],[data-bk],[data-step],[data-wday],[data-wseg],[data-leg],[data-sat],[data-pd],[data-mode],[data-story],[data-deck],[data-dk],[data-dkun],[data-share],[data-copy],[data-addall],[data-syp],[data-syn],#sosBtn,#topBack,#inst');
+  const t = e.target.closest('a[href^="#/"],[data-close],[data-day],[data-goday],[data-item],[data-extra],[data-ex],[data-spot],[data-set],[data-book],[data-dmap],[data-run],[data-rn],[data-rn0],[data-rday],[data-runmap],[data-cat],[data-mm],[data-gs],[data-gc],[data-poi],[data-lift],[data-me],[data-bk],[data-step],[data-wday],[data-wseg],[data-leg],[data-sat],[data-pd],[data-mode],[data-story],[data-deck],[data-dk],[data-dkun],[data-share],[data-copy],[data-addall],[data-syp],[data-syn],#sosBtn,#topBack,#inst');
   if (!t) return; const d = t.dataset;
   if (t.matches('a[href^="#/"]')) { e.preventDefault(); return go(t.getAttribute('href').slice(2)); }
   if ('close' in d) return close();
@@ -688,10 +711,11 @@ document.addEventListener('click', e => {
   if (d.set) return setMap(d.set);
   if (d.book) { bkOpen = d.book; return go('book'); }
   if (d.run) return openSheet(runHtml(d.run));
-  if (d.rn) { const [id, k] = d.rn.split(':'), m = rn(); m[id] = clamp((m[id] || 0) + +k, 0, 30); if (!m[id]) delete m[id]; save(); buzz(); $('#rl').innerHTML = runList(); $('#cbs').innerHTML = COMBOS.map(comboCard).join(''); $('#rbar').innerHTML = runBar(); $(`[data-rn="${id}:${k}"]`)?.focus({ preventScroll: true }); return; }
-  if ('rn0' in d) { S.rn = {}; save(); $('#rl').innerHTML = runList(); $('#cbs').innerHTML = COMBOS.map(comboCard).join(''); $('#rbar').innerHTML = ''; return; }
+  if (d.rn) { const [id, k] = d.rn.split(':'), m = { ...rn() }; m[id] = clamp((m[id] || 0) + +k, 0, 30); S.rd = { ...S.rd, [rDay]: m }; save(); buzz(); drawRuns(); $(`[data-rn="${id}:${k}"]`)?.focus({ preventScroll: true }); return; }
+  if (d.rday) { rDay = d.rday; return drawRuns(); }
+  if (d.rn0) { S.rd = { ...S.rd, [d.rn0]: undefined }; save(); return drawRuns(); }
   if (d.runmap) { const x = runOf(d.runmap); S.mm = 'gud'; S.gs = 'ski'; save(); gHot = { p: x.p, l: [x.lift] }; if (route !== 'map') return go('map'); dismiss(); history.back(); return setGud('ski', true); }
-  if (d.dmap) { const tr = d.dmap === 'tue' || d.dmap === 'sat'; S.mm = tr ? 'trip' : 'gud'; if (tr) S.mapset = d.dmap; else S.gs = 'ski'; save(); return go('map'); }
+  if (d.dmap) { const tr = d.dmap === 'tue' || d.dmap === 'sat'; S.mm = tr ? 'trip' : 'gud'; if (tr) S.mapset = d.dmap; else { S.gs = 'ski'; if (RPLAN[d.dmap]) { const h = rnMap(d.dmap); gHot = h.p.length ? h : null; } } save(); return go('map'); }
   if (d.cat) { xCat = d.cat; const y = scrollY, top = $('#xg').offsetTop - $('.xtabs').offsetHeight - $('#top').offsetHeight; drawCat(); return scrollTo(0, Math.min(y, top)); }
   if (d.mm) { if (d.mm === S.mm) return; S.mm = d.mm; save(); return render(); }
   if (d.gs) return setGud(d.gs);
