@@ -93,9 +93,9 @@ function viewHome() {
     ${profile(sel, 'hero')}</section>
   <div class="pad">${live}<p class="hint">Πάτα μια μέρα για το πρόγραμμά της.</p>
   ${bookCard()}
+  <div id="wx"></div>
   <button class="gmc" data-gmap><img src="t/gmap.webp" alt=""><span><b>Χάρτης Γκουνταούρι</b><small>Πίστες, λιφτ, ξενοδοχεία, μαγαζιά</small></span>${IC.chev}</button>
   <a class="idc" href="#/extras"><span class="fan"><img ${pi('para1', small)} alt=""><img ${pi('wFab', small)} alt=""><img ${pi('wPowder', small)} alt=""></span><span><b>Ιδέες για έξτρα</b><small>${exOn().length ? `Έχεις διαλέξει ${exOn().length}` : 'Paragliding, snowmobile, πάρτι, spa'}</small></span>${IC.chev}</a>
-  <div id="wx"></div>
   <section class="sec"><h2>Χρήσιμα</h2></section>
   <nav class="ulist" aria-label="Χρήσιμα">${USE.map(u => `<a href="#/${u[0]}">${IC[u[1]]}<b>${u[2]}</b><small>${u[3]()}</small>${IC.chev}</a>`).join('')}</nav></div>`;
 }
@@ -125,7 +125,7 @@ function dayPane(id) {
   });
   const sug = EXTRAS.filter(e => e.d === id && !S.ex[e.id]), pv = DAYS[i - 1], nx = DAYS[i + 1];
   return `<header class="dh"><img ${pi(d.img, big)} alt=""><div><small>${d.d}</small><h1>${d.t}</h1></div></header>
-  <div class="dsum"><p>${d.sum}</p><ul>${d.facts.map(f => `<li>${IC[f[0]]}${f[1]}</li>`).join('')}</ul></div>
+  <div class="dsum"><p>${d.sum}</p><ul>${d.facts.map(f => `<li>${IC[f[0]]}${f[1]}</li>`).join('')}</ul></div>${dayWx(id)}
   <div class="tlw">${html}</ol></div>
   ${sug.length ? `<section class="sug"><h3>Χωράνε και αυτά ${{ mon: 'τη Δευτέρα', tue: 'την Τρίτη', wed: 'την Τετάρτη', thu: 'την Πέμπτη', fri: 'την Παρασκευή', sat: 'το Σάββατο', sun: 'την Κυριακή' }[id]}</h3></section><div class="rail">${sug.map(xcard).join('')}</div>` : ''}
   <nav class="pager" aria-label="Άλλη μέρα">${pv ? `<button data-day="${pv.id}" class="pv">${IC.back}<span><small>Πριν</small><b>${dname(pv.id)}</b></span></button>` : ''}${nx ? `<button data-day="${nx.id}" class="nx"><span><small>${nx.d.split(' ')[0]}</small><b>${nx.t}</b></span>${IC.chev}</button>` : `<button data-story class="nx"><span><small>Τέλος</small><b>Ξαναδές το ταξίδι</b></span>${IC.play}</button>`}</nav>`;
@@ -481,19 +481,6 @@ function picked(ids) {
   openSheet(`<div class="sb sb-sos"><h2>Ένας φίλος ψήνεται για ${l.length === 1 ? 'αυτό' : `αυτά τα ${l.length}`}</h2><ul class="plist">${l.map(e => `<li><img ${pi(exPic(e), small)} alt=""><span><b>${e.n}</b><small>${dname(e.d)}, ${eurTag(e)}</small></span>${S.ex[e.id] ? `<i>${IC.check}κι εσύ</i>` : ''}</li>`).join('')}</ul><button class="tog" data-addall="${l.map(e => e.id).join('.')}">${IC.plus}<span>Ψήνομαι κι εγώ, βάλ' τα όλα</span></button><button class="btn wide" data-deck>Θέλω να διαλέξω μόνος μου</button></div>`);
 }
 
-/* ============ ΚΑΙΡΟΣ ============ */
-const WX = c => c < 2 ? 'Καθαρός' : c < 4 ? 'Συννεφιά' : c < 50 ? 'Ομίχλη' : c < 70 ? (c > 65 ? 'Παγωμένη βροχή' : 'Βροχή') : c < 80 ? 'Χιόνι' : c < 83 ? 'Μπόρες' : c < 90 ? 'Χιόνι' : 'Καταιγίδα';
-function drawWx(w) {
-  const el = $('#wx'); if (!el || !w) return;
-  const f = (d, n, sn) => `<div><small>${n}</small><b>${Math.round(d.current.temperature_2m)}°</b><span>${WX(d.current.weather_code)}${sn ? `, αέρας ${Math.round(d.current.wind_speed_10m)} km/h` : ''}</span>${sn ? `<em>${d.daily.snowfall_sum.reduce((a, b) => a + (b || 0), 0) >= 1 ? `${Math.round(d.daily.snowfall_sum.reduce((a, b) => a + (b || 0), 0))} cm φρέσκο σε 3 μέρες` : 'Χωρίς νέο χιόνι σε 3 μέρες'}</em>` : ''}</div>`;
-  el.innerHTML = `<section class="sec"><h2>Ο καιρός εκεί</h2></section><div class="wx">${f(w[0], 'Γκουνταούρι, 2.200 μ.', 1)}${f(w[1], 'Τιφλίδα')}</div><p class="fine">${Date.now() - w.at < 36e5 ? 'Τώρα' : 'Τελευταία ενημέρωση ' + new Date(w.at).toLocaleString('el', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })}, από το Open-Meteo.</p>`;
-}
-let wx = null; try { wx = JSON.parse(localStorage.getItem('g27wx')); } catch (e) {}
-async function loadWx() {
-  drawWx(wx); if (wx && Date.now() - wx.at < 30 * 6e4) return;
-  try { const r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=42.4775,41.6929&longitude=44.479,44.8082&elevation=2200,450&current=temperature_2m,weather_code,wind_speed_10m&daily=snowfall_sum&forecast_days=3&timezone=Asia%2FTbilisi'); const j = await r.json(); if (!Array.isArray(j)) return; wx = { 0: j[0], 1: j[1], at: Date.now() }; try { localStorage.setItem('g27wx', JSON.stringify(wx)); } catch (e) {} drawWx(wx); } catch (e) {}
-}
-
 /* ============ ΧΙΟΝΙ ============ */
 let snowRaf = 0;
 function snow() {
@@ -506,7 +493,7 @@ function snow() {
 
 /* ============ ΔΡΟΜΟΛΟΓΗΣΗ ============ */
 const TABS = [['home', 'home', 'Αρχική'], ['days', 'days', 'Μέρες'], ['book', 'book', 'Κρατήσεις'], ['map', 'map', 'Χάρτης'], ['extras', 'star', 'Ιδέες']];
-const R = { home: [viewHome, 'Γεωργία 2027'], days: [viewDays, 'Μέρες'], map: [viewMap, 'Χάρτης'], extras: [viewExtras, 'Ιδέες'], book: [viewBook, 'Κρατήσεις'], cost: [viewCost, 'Κόστος', 'home'], check: [viewCheck, 'Τι να πάρω', 'home'], docs: [viewDocs, 'Ταυτότητα και ασφάλεια', 'home'], phones: [viewPhones, 'Τηλέφωνα', 'home'], road: [viewRoad, 'Στον δρόμο', 'home'], food: [viewFood, 'Τι θα φάμε', 'home'], install: [viewInstall, 'Στο κινητό σου', 'home'], about: [viewAbout, 'Πηγές και φωτογραφίες', 'home'] };
+const R = { home: [viewHome, 'Γεωργία 2027'], days: [viewDays, 'Μέρες'], map: [viewMap, 'Χάρτης'], extras: [viewExtras, 'Ιδέες'], weather: [viewWeather, 'Καιρός, Γκουνταούρι', 'home'], book: [viewBook, 'Κρατήσεις'], cost: [viewCost, 'Κόστος', 'home'], check: [viewCheck, 'Τι να πάρω', 'home'], docs: [viewDocs, 'Ταυτότητα και ασφάλεια', 'home'], phones: [viewPhones, 'Τηλέφωνα', 'home'], road: [viewRoad, 'Στον δρόμο', 'home'], food: [viewFood, 'Τι θα φάμε', 'home'], install: [viewInstall, 'Στο κινητό σου', 'home'], about: [viewAbout, 'Πηγές και φωτογραφίες', 'home'] };
 const OLD = { guide: 'home', more: 'home', '': 'home' };
 let route = null, deferred = null;
 const hashRoute = () => { const h = location.hash.replace(/^#\/?/, ''); return R[h] ? h : OLD[h] || 'home'; };
@@ -527,6 +514,7 @@ function render(keep) {
   const sel = dayX(curDay()); if (route === 'home' || route === 'days') riderX == null ? placeRider(sel) : (placeRider(riderX), moveRider(sel));
   if (route === 'home') { if (same) $('.hh').classList.add('still'); snow(); loadWx(); }
   if (route === 'map') initMap();
+  if (route === 'weather') loadWx();
   if (route === 'days' && !same && during()) { const n = $('.st.now'); if (n) setTimeout(() => n.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' }), 400); }
   if (route === 'install') offState();
 }
@@ -596,7 +584,7 @@ function costChange(fn) { const a = $('#totE').textContent; fn(); save(); render
 
 /* ============ ΠΑΤΗΜΑΤΑ ============ */
 document.addEventListener('click', e => {
-  const t = e.target.closest('a[href^="#/"],[data-close],[data-day],[data-goday],[data-item],[data-extra],[data-ex],[data-spot],[data-set],[data-book],[data-gmap],[data-mm],[data-gs],[data-gc],[data-poi],[data-lift],[data-me],[data-bk],[data-step],[data-mode],[data-story],[data-deck],[data-dk],[data-dkun],[data-share],[data-copy],[data-addall],[data-syp],[data-syn],#sosBtn,#topBack,#inst');
+  const t = e.target.closest('a[href^="#/"],[data-close],[data-day],[data-goday],[data-item],[data-extra],[data-ex],[data-spot],[data-set],[data-book],[data-gmap],[data-mm],[data-gs],[data-gc],[data-poi],[data-lift],[data-me],[data-bk],[data-step],[data-wday],[data-wseg],[data-mode],[data-story],[data-deck],[data-dk],[data-dkun],[data-share],[data-copy],[data-addall],[data-syp],[data-syn],#sosBtn,#topBack,#inst');
   if (!t) return; const d = t.dataset;
   if (t.matches('a[href^="#/"]')) { e.preventDefault(); return go(t.getAttribute('href').slice(2)); }
   if ('close' in d) return close();
@@ -611,6 +599,8 @@ document.addEventListener('click', e => {
   if ('gmap' in d) { S.mm = 'gud'; S.gs = 'ski'; save(); return go('map'); }
   if (d.mm) { if (d.mm === S.mm) return; S.mm = d.mm; save(); return render(); }
   if (d.gs) return setGud(d.gs);
+  if (d.wday) return openSheet(wDayHtml(d.wday));
+  if (d.wseg) { wxSeg = d.wseg; const y = scrollY; drawWx(); return scrollTo(0, y); }
   if (d.gc) return +d.gc === gSel ? gOpen() : gPick(+d.gc, true);
   if (d.poi) return openSheet(poiHtml(+d.poi));
   if (d.lift) return openSheet(liftHtml(d.lift));
