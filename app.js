@@ -20,9 +20,10 @@ const isNight = e => ['oldmonkey', 'snowtime', 'blackdog', 'canudos'].includes(e
 const spotIcon = id => SPOTS[id].ic || (EXTRAS.find(e => e.s === id) ? CATI[EXTRAS.find(e => e.s === id).cat] : 'pin');
 
 /* ============ ΚΑΤΑΣΤΑΣΗ ============ */
-let S = { ex: {}, mode: 'normal', outfit: false, ck: {}, day: null, mapset: 'all', bk: {}, mm: 'trip', gs: 'ski' };
+let S = { ex: {}, mode: 'normal', outfit: false, ck: {}, day: null, mapset: 'all', bk: {}, mm: 'gud', gs: 'ski' };
 try { Object.assign(S, JSON.parse(localStorage.getItem('g27') || '{}')); } catch (e) {}
 if (!MAPSETS[S.mapset]) S.mapset = 'all';
+S.mm = 'gud';
 const save = () => { try { localStorage.setItem('g27', JSON.stringify(S)); } catch (e) {} };
 const exOn = () => EXTRAS.filter(e => S.ex[e.id]);
 const atOf = (d, it) => new Date(`${d.date}T${it.tm}:00${it.gr ? '+02:00' : d.tz}`).getTime();
@@ -59,9 +60,8 @@ function profile(sel, kind) {
   return `<div class="prof prof-${kind}"><div class="prof-g"><svg viewBox="0 0 700 ${PH}" preserveAspectRatio="none" aria-hidden="true">
     <path class="p-area" d="${AREA}"/><path class="p-fly" d="M20 ${yOf(10)}Q62 20 104 ${yOf(50)}M655 ${yOf(50)}Q676 20 696 ${yOf(10)}"/>
     <path class="p-line" d="${LINE}" pathLength="1"/></svg>
-    <i class="rider" data-x="${dayX(sel)}"><u></u></i>
-    ${kind === 'hero' ? '<span class="p-lbl" style="left:18.5%;top:58%">Τιφλίδα<b>450 μ.</b></span><span class="p-lbl" style="left:50%;top:-10%">Γκουνταούρι<b>2.993 μ.</b></span><span class="p-lbl" style="left:80%;top:30%">Dashbashi<b>1.500 μ.</b></span>' : ''}</div>
-    <div class="prof-d" role="group" aria-label="Διάλεξε μέρα">${DAYS.map(d => `<button class="${d.id === sel ? 'on' : ''}" ${kind === 'hero' ? `data-goday="${d.id}"` : `data-day="${d.id}" aria-pressed="${d.id === sel}"`} aria-label="${d.d}, ${d.t}"><small>${d.s}</small><b>${d.num}</b>${exOn().some(e => e.d === d.id) ? '<i></i>' : ''}</button>`).join('')}</div></div>`;
+    <i class="rider" data-x="${dayX(sel)}"><u></u></i></div>
+    <div class="prof-d" role="group" aria-label="Διάλεξε μέρα">${DAYS.map(d => `<button class="${d.id === sel ? 'on' : ''}" data-day="${d.id}" aria-pressed="${d.id === sel}" aria-label="${d.d}, ${d.t}"><small>${d.s}</small><b>${d.num}</b>${exOn().some(e => e.d === d.id) ? '<i></i>' : ''}</button>`).join('')}</div></div>`;
 }
 function placeRider(x) { $$('.rider').forEach(r => { r.style.left = x / 7 + '%'; r.style.top = yAt(x) / PH * 100 + '%'; }); riderX = x; }
 let riderRaf = 0;
@@ -76,8 +76,8 @@ function moveRider(to, from = riderX) {
 /* ============ ΑΡΧΙΚΗ ============ */
 function countdown() {
   const ms = START - Date.now();
-  if (ms > 0) { const d = Math.floor(ms / 864e5), h = Math.floor(ms % 864e5 / 36e5), m = Math.floor(ms % 36e5 / 6e4); return d ? `<b>${d}</b> ${d === 1 ? 'μέρα' : 'μέρες'} <b>${h}</b> ${h === 1 ? 'ώρα' : 'ώρες'}` : `<b>${h}</b> ${h === 1 ? 'ώρα' : 'ώρες'} <b>${m}</b> λεπτά`; }
-  return Date.now() < END ? 'Είμαστε εκεί' : 'Τι ταξίδι ήταν αυτό';
+  if (ms <= 0) return `<p>${Date.now() < END ? 'Είμαστε εκεί' : 'Τι ταξίδι ήταν αυτό'}</p>`;
+  return [[Math.floor(ms / 864e5), 'μέρα', 'μέρες'], [Math.floor(ms % 864e5 / 36e5), 'ώρα', 'ώρες'], [Math.floor(ms % 36e5 / 6e4), 'λεπτό', 'λεπτά']].map(x => `<span><b>${x[0]}</b>${x[0] === 1 ? x[1] : x[2]}</span>`).join('');
 }
 const bkDone = () => BOOK.filter(b => S.bk[b.id] != null).length;
 function bookCard() {
@@ -85,13 +85,12 @@ function bookCard() {
   return `<a class="bkc" href="#/book"><span><b>${n === BOOK.length ? 'Όλα κλεισμένα' : 'Να κλείσουμε'}</b><small>${n ? `${n} από ${BOOK.length} έτοιμα` : 'Λεωφορείο, locker, αμάξι, board, ασφάλεια. 3–4 επιλογές για το καθένα.'}</small></span><i class="bkd">${BOOK.map(b => `<u class="${S.bk[b.id] != null ? 'on' : ''}">${S.bk[b.id] != null ? IC.check : IC[b.ic]}</u>`).join('')}</i></a>`;
 }
 function viewHome() {
-  const sel = curDay(), { now, next } = nowNext();
+  const { now, next } = nowNext();
   const live = during() && next ? `<section class="live"><small>Τώρα: ${now ? now.it.t : ''}</small><button data-goday="${next.d.id}"><span><em>Μετά, στις ${tmLabel(next.it.tm)}</em><b>${next.it.t}</b></span>${IC.chev}</button></section>` : '';
-  return `<section class="hh"><img class="hh-img" ${pi('wUns', big)} alt="Χιονισμένες κορυφές στο Γκουνταούρι"><canvas id="snow" aria-hidden="true"></canvas>
-    <div class="hh-in"><p class="hh-date">1–7 Φεβρουαρίου 2027</p><h1>Γεωργία</h1><p class="hh-count" id="count">${countdown()}</p>
-    <button class="btn-story" data-story>${IC.play}<span>Δες το ταξίδι σε 1 λεπτό</span></button></div>
-    ${profile(sel, 'hero')}</section>
-  <div class="pad">${live}<p class="hint">Πάτα μια μέρα για το πρόγραμμά της.</p>
+  const today = during() && now ? now.d.id : null;
+  return `<section class="cd"><p>Φεύγουμε για Γεωργία σε</p><div id="count">${countdown()}</div></section>
+  <div class="pad">${live}
+  <nav class="dl" aria-label="Οι μέρες">${DAYS.map(d => `<button data-goday="${d.id}" class="${d.id === today ? 'now' : ''}"><img ${pi(d.img, small)} alt=""><span><small>${d.d.replace(' Φεβρουαρίου', '/2')}${d.id === today ? ', σήμερα' : ''}</small><b>${d.t}</b></span>${IC.chev}</button>`).join('')}</nav>
   ${bookCard()}
   <div id="wx"></div>
   <button class="gmc" data-gmap><img src="t/gmap.webp" alt=""><span><b>Χάρτης Γκουνταούρι</b><small>Πίστες, λιφτ, ξενοδοχεία, μαγαζιά</small></span>${IC.chev}</button>
@@ -136,7 +135,7 @@ function viewDays() { const id = curDay(); return `<div class="dstrip">${profile
 function viewMap() {
   const g = S.mm === 'gud';
   return `<div class="mapv ${g ? 'mapg' : ''}"><div id="lmap"></div>
-  <div class="mtop"><div class="seg" role="group" aria-label="Ποιος χάρτης"><i style="transform:translateX(${g ? 100 : 0}%)"></i><button data-mm="trip" aria-pressed="${!g}">Το ταξίδι</button><button data-mm="gud" aria-pressed="${g}">Γκουνταούρι</button></div>
+  <div class="mtop"><div class="seg" role="group" aria-label="Ποιος χάρτης"><i style="transform:translateX(${g ? 0 : 100}%)"></i><button data-mm="gud" aria-pressed="${g}">Γκουνταούρι</button><button data-mm="trip" aria-pressed="${!g}">Το ταξίδι</button></div>
   <div class="mchips" role="group" aria-label="Τι δείχνει ο χάρτης">${g ? Object.entries(GSETS).map(([k, v]) => `<button data-gs="${k}" class="${k === S.gs ? 'on' : ''}" aria-pressed="${k === S.gs}">${IC[v[1]]}${v[0]}</button>`).join('') : Object.entries(MAPSETS).map(([k, v]) => `<button data-set="${k}" class="${k === S.mapset ? 'on' : ''}" aria-pressed="${k === S.mapset}">${v[0]}</button>`).join('')}</div></div>
   ${g ? `<button class="mme" data-me aria-label="Πού είμαι">${IC.me}</button>` : ''}<div class="mcards" id="mcards"></div></div>`;
 }
@@ -146,35 +145,63 @@ function initMap() {
   const el = $('#lmap'); if (!el) return;
   if (lmap) { lmap.remove(); lmap = null; }
   if (S.mm === 'gud') return initGud(el);
-  lmap = L.map(el, { zoomControl: false, zoomSnap: .25, attributionControl: false });
-  L.control.attribution({ position: 'topright', prefix: false }).addTo(lmap);
-  mtile = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 17, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(lmap);
-  let warned = false; mtile.on('tileerror', () => { if (!warned && !navigator.onLine) { warned = true; toast('Χωρίς σήμα: βλέπεις σημεία και διαδρομή, χωρίς δρόμους'); } });
-  setMap(S.mapset, true);
+  lmap = L.map(el, { zoomControl: false, zoomSnap: 0, attributionControl: false });
+  L.control.attribution({ position: 'topright', prefix: false }).addAttribution('© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>').addTo(lmap);
+  tLay = L.layerGroup().addTo(lmap); marks = []; mtile = null;
+  lmap.on('zoomend moveend', pTidy);
   const cards = $('#mcards'); let t;
-  cards.addEventListener('scroll', () => { clearTimeout(t); t = setTimeout(() => { if (Date.now() < mIgnore) return; const w = $('.mc', cards).offsetWidth + 10, i = clamp(Math.round(cards.scrollLeft / w), 0, marks.length - 1); if (i !== mSel) selMark(i, false); }, 90); }, { passive: true });
+  cards.addEventListener('scroll', () => { clearTimeout(t); t = setTimeout(() => { if (Date.now() < mIgnore) return; const w = $('.mc', cards).offsetWidth + 10, i = clamp(Math.round(cards.scrollLeft / w), 0, $$('.mc', cards).length - 1); if (i !== mSel) S.mapset === 'all' ? selLeg(i, false) : selMark(i, false); }, 90); }, { passive: true });
+  setMap(S.mapset, true);
 }
-const padOpt = () => ({ paddingTopLeft: [40, 138], paddingBottomRight: [40, 170] });
+let tLay = null, tBase = null;
+const padOpt = () => ({ paddingTopLeft: [46, 150], paddingBottomRight: [46, 180] });
 function setMap(k, first) {
-  S.mapset = k; save(); const ids = MAPSETS[k][1];
-  marks.forEach(m => m.remove()); if (mline) mline.remove();
-  const route = ['all', 'tue', 'sat'].includes(k);
-  if (route) mline = L.polyline(ids.map(i => LL[i]), { color: '#d8232a', weight: 4, opacity: .8, lineJoin: 'round', dashArray: '1 9', lineCap: 'round' }).addTo(lmap); else mline = null;
-  marks = ids.map((id, i) => L.marker(LL[id], { icon: pinIcon(id, i, false), title: SPOTS[id].n, alt: SPOTS[id].n, riseOnHover: true }).addTo(lmap).on('click', () => selMark(i, true)));
-  const c = $('#mcards'); mIgnore = Date.now() + 500; c.innerHTML = ids.map(mcard).join(''); c.scrollLeft = 0;
+  const was = S.mapset; S.mapset = k; save(); const ids = MAPSETS[k][1], all = k === 'all';
+  tLay.clearLayers(); marks = [];
+  if (first || (was === 'all') !== all) {
+    if (tBase) tBase.remove(); if (mtile) mtile.remove(); mtile = null; tBase = null;
+    if (all) tBase = L.imageOverlay('img/tmap.webp', [[40.979898, 42.1875], [43.068888, 45]]).addTo(lmap);
+    else { let warned = false; mtile = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 17 }).addTo(lmap); mtile.on('tileerror', () => { if (!warned && !navigator.onLine) { warned = true; toast('Χωρίς σήμα βλέπεις μόνο τα σημεία, χωρίς δρόμους'); } }); }
+    lmap.setMaxZoom(all ? 10.6 : 17); first = true;
+  }
+  const c = $('#mcards'); mIgnore = Date.now() + 500; c.scrollLeft = 0;
+  c.innerHTML = all ? `<button class="mc mc-g" data-leg="0"><span><b>Όλη η διαδρομή</b><em><i class="lg" style="--c:${TC.tue}"></i>Τρίτη <i class="lg" style="--c:${TC.sat}"></i>Σάββατο</em></span><u>${IC.chev}</u></button>` + LEGS.map((l, i) => `<button class="mc mc-g mc-l" data-leg="${i + 1}"><i style="background:${TC[l.d]}">${i + 1}</i><span><small>${l.w}</small><b>${l.n}</b><em>${l.s}</em></span>${IC[l.ic]}</button>`).join('') : ids.map(mcard).join('');
   $$('[data-set]').forEach(b => { const on = b.dataset.set === k; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); if (on) b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: first || reduce ? 'auto' : 'smooth' }); });
-  const b = L.latLngBounds((k === 'tue' ? ids.slice(1, 6) : ids).map(i => LL[i]));
-  first || reduce ? lmap.fitBounds(b, padOpt()) : lmap.flyToBounds(b, { ...padOpt(), duration: .9 });
-  mSel = -1; selMark(0, false, true);
+  mSel = -1;
+  if (all) return selLeg(0, false, first);
+  const b = L.latLngBounds((k === 'tue' ? ids.slice(1, 6) : ids).map(i => LL[i])), o = { ...padOpt(), maxZoom: 15 };
+  first || reduce ? lmap.fitBounds(b, { ...o, animate: false }) : lmap.flyToBounds(b, { ...o, duration: .9 });
+  marks = ids.map((id, i) => L.marker(LL[id], { icon: pinIcon(id, i, false), title: SPOTS[id].n, alt: SPOTS[id].n, riseOnHover: true }).addTo(tLay).on('click', () => selMark(i, true)));
+  selMark(0, false, true); pTidy();
 }
-const pinIcon = (id, i, on) => L.divIcon({ className: 'pin' + (on ? ' on' : '') + (APPROX.has(id) ? ' apx' : ''), html: on ? `<span><img ${pi((GAL[id] || ['wUns'])[0], small)} alt=""></span><b>${i + 1}</b>` : `<span>${i + 1}</span>`, iconSize: on ? [62, 62] : [32, 32], iconAnchor: on ? [31, 70] : [16, 16] });
+/* Μετακινήσεις: 0 = όλες */
+const along = (p, f) => p[Math.round((p.length - 1) * f)];
+function selLeg(i, scroll, first) {
+  mSel = i; tLay.clearLayers(); const cur = LEGS[i - 1];
+  const draw = (l, w, op) => { const p = TR[l.r]; L.polyline(p, { color: '#fff', weight: w + 4, opacity: op, interactive: false, lineJoin: 'round' }).addTo(tLay); return L.polyline(p, { color: TC[l.d], weight: w, opacity: op, lineJoin: 'round', interactive: false }).addTo(tLay); };
+  if (!cur) { LEGS.filter(l => l.d === 'sat').forEach(l => draw(l, 9, 1)); LEGS.filter(l => l.d === 'tue').forEach(l => L.polyline(TR[l.r], { color: TC.tue, weight: 4, interactive: false, lineJoin: 'round' }).addTo(tLay)); }
+  else { ['kt', 'tg', 'gd', 'dt'].forEach(r => L.polyline(TR[r], { color: '#8a9dab', weight: 3, opacity: .55, interactive: false }).addTo(tLay)); draw(cur, 6, 1); }
+  LEGS.forEach((l, j) => { if (cur && l !== cur) return; L.marker(along(TR[l.r], cur ? .5 : l.at), { icon: L.divIcon({ className: 'lgn', html: `<i style="background:${TC[l.d]}">${cur ? IC[l.ic] : j + 1}</i>`, iconSize: [32, 32] }), title: l.n, alt: l.n, zIndexOffset: 500 }).addTo(tLay).on('click', () => selLeg(j + 1, true)); });
+  TOWNS.filter(t => cur || !t[5]).forEach(t => L.marker([t[2], t[3]], { icon: L.divIcon({ className: 'twn twn-' + t[4], html: `<i></i><b>${t[1]}</b>`, iconSize: [14, 14] }), title: t[1], alt: t[1], zIndexOffset: 300 }).addTo(tLay).on('click', () => openSheet(spotHtml(t[0]))));
+  $$('.mc').forEach((c, j) => c.classList.toggle('on', j === i));
+  if (scroll) { const c = $('#mcards'), m = $$('.mc')[i]; mIgnore = Date.now() + 700; c.scrollTo({ left: m.offsetLeft - 16, behavior: reduce ? 'auto' : 'smooth' }); }
+  const b = L.latLngBounds(cur ? TR[cur.r] : Object.values(TR).flat()), o = { paddingTopLeft: [cur ? 46 : 30, 150], paddingBottomRight: [cur ? 46 : 34, 180], maxZoom: 10 };
+  first || reduce ? lmap.fitBounds(b, { ...o, animate: false }) : lmap.flyToBounds(b, { ...o, duration: .8 });
+}
+const pinIcon = (id, i, on) => L.divIcon({ className: 'pin' + (on ? ' on' : '') + (APPROX.has(id) ? ' apx' : ''), html: (on ? `<span><img ${pi((GAL[id] || ['wUns'])[0], small)} alt=""></span><b>${i + 1}</b>` : `<span>${i + 1}</span>`) + `<em>${SPOTS[id].n.replace(/ \(.*|, .*|:.*/, '')}</em>`, iconSize: on ? [62, 62] : [32, 32], iconAnchor: on ? [31, 70] : [16, 16] });
+/* ονόματα πάνω στον χάρτη, χωρίς να πέφτει το ένα πάνω στο άλλο */
+function pTidy() {
+  const l = marks.map((m, i) => [m.getElement(), i === mSel ? 1 : 0]).filter(x => x[0]).sort((a, b) => b[1] - a[1]), used = l.map(x => x[0].querySelector('span').getBoundingClientRect());
+  l.forEach(([e], i) => { const n = e.querySelector('em'); n.style.visibility = ''; const r = n.getBoundingClientRect(), hit = used.some((u, j) => j !== i && r.left < u.right && r.right > u.left && r.top < u.bottom && r.bottom > u.top); if (hit) n.style.visibility = 'hidden'; else used.push(r); });
+}
 function selMark(i, scroll, still) {
   const ids = MAPSETS[S.mapset][1];
   if (mSel >= 0 && marks[mSel]) { marks[mSel].setIcon(pinIcon(ids[mSel], mSel, false)); marks[mSel].setZIndexOffset(0); }
   mSel = i; marks[i].setIcon(pinIcon(ids[i], i, true)); marks[i].setZIndexOffset(1000);
   $$('.mc').forEach((c, j) => c.classList.toggle('on', j === i));
   if (scroll) { const c = $('#mcards'), m = $$('.mc')[i]; mIgnore = Date.now() + 700; c.scrollTo({ left: m.offsetLeft - 16, behavior: reduce ? 'auto' : 'smooth' }); }
-  if (!still) { const z = S.mapset === 'all' ? Math.max(lmap.getZoom(), 9) : Math.max(lmap.getZoom(), 12.5), p = lmap.project(LL[ids[i]], z).add([0, 50]); reduce ? lmap.setView(lmap.unproject(p, z), z) : lmap.flyTo(lmap.unproject(p, z), z, { duration: .7 }); }
+  if (!still) { const z = Math.max(lmap.getZoom(), 12.5), p = lmap.project(LL[ids[i]], z).add([0, 50]); reduce ? lmap.setView(lmap.unproject(p, z), z) : lmap.flyTo(lmap.unproject(p, z), z, { duration: .7 }); }
+  pTidy();
 }
 
 /* ============ ΧΑΡΤΗΣ ΓΚΟΥΝΤΑΟΥΡΙ ============ */
@@ -481,16 +508,6 @@ function picked(ids) {
   openSheet(`<div class="sb sb-sos"><h2>Ένας φίλος ψήνεται για ${l.length === 1 ? 'αυτό' : `αυτά τα ${l.length}`}</h2><ul class="plist">${l.map(e => `<li><img ${pi(exPic(e), small)} alt=""><span><b>${e.n}</b><small>${dname(e.d)}, ${eurTag(e)}</small></span>${S.ex[e.id] ? `<i>${IC.check}κι εσύ</i>` : ''}</li>`).join('')}</ul><button class="tog" data-addall="${l.map(e => e.id).join('.')}">${IC.plus}<span>Ψήνομαι κι εγώ, βάλ' τα όλα</span></button><button class="btn wide" data-deck>Θέλω να διαλέξω μόνος μου</button></div>`);
 }
 
-/* ============ ΧΙΟΝΙ ============ */
-let snowRaf = 0;
-function snow() {
-  cancelAnimationFrame(snowRaf); const c = $('#snow'); if (!c || reduce) return;
-  const g = c.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1), W = c.width = c.offsetWidth * dpr, H = c.height = c.offsetHeight * dpr;
-  const fl = Array.from({ length: 46 }, () => ({ x: Math.random() * W, y: Math.random() * H, r: (.7 + Math.random() * 2) * dpr, v: (.25 + Math.random() * .7) * dpr, p: Math.random() * 6 }));
-  const f = t => { if (!c.isConnected) return; snowRaf = requestAnimationFrame(f); if (over || scrollY > innerHeight) return; g.clearRect(0, 0, W, H); g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); fl.forEach(s => { s.y += s.v; s.x += Math.sin(t / 1400 + s.p) * .3 * dpr; if (s.y > H) { s.y = -5; s.x = Math.random() * W; } g.moveTo(s.x + s.r, s.y); g.arc(s.x, s.y, s.r, 0, 7); }); g.fill(); };
-  snowRaf = requestAnimationFrame(f);
-}
-
 /* ============ ΔΡΟΜΟΛΟΓΗΣΗ ============ */
 const TABS = [['home', 'home', 'Αρχική'], ['days', 'days', 'Μέρες'], ['book', 'book', 'Κρατήσεις'], ['map', 'map', 'Χάρτης'], ['extras', 'star', 'Ιδέες']];
 const R = { home: [viewHome, 'Γεωργία 2027'], days: [viewDays, 'Μέρες'], map: [viewMap, 'Χάρτης'], extras: [viewExtras, 'Ιδέες'], weather: [viewWeather, 'Καιρός, Γκουνταούρι', 'home'], book: [viewBook, 'Κρατήσεις'], cost: [viewCost, 'Κόστος', 'home'], check: [viewCheck, 'Τι να πάρω', 'home'], docs: [viewDocs, 'Ταυτότητα και ασφάλεια', 'home'], phones: [viewPhones, 'Τηλέφωνα', 'home'], road: [viewRoad, 'Στον δρόμο', 'home'], food: [viewFood, 'Τι θα φάμε', 'home'], install: [viewInstall, 'Στο κινητό σου', 'home'], about: [viewAbout, 'Πηγές και φωτογραφίες', 'home'] };
@@ -511,8 +528,8 @@ function render(keep) {
   if (same && route === 'map') return chrome();
   $('#view').innerHTML = R[route][0](); chrome();
   if (!same) scrollTo(0, 0); else { scrollTo(0, y); $$('.rail').forEach((r, i) => { r.scrollLeft = rs[i] || 0; }); }
-  const sel = dayX(curDay()); if (route === 'home' || route === 'days') riderX == null ? placeRider(sel) : (placeRider(riderX), moveRider(sel));
-  if (route === 'home') { if (same) $('.hh').classList.add('still'); snow(); loadWx(); }
+  const sel = dayX(curDay()); if (route === 'days') riderX == null ? placeRider(sel) : (placeRider(riderX), moveRider(sel));
+  if (route === 'home') loadWx();
   if (route === 'map') initMap();
   if (route === 'weather') loadWx();
   if (route === 'days' && !same && during()) { const n = $('.st.now'); if (n) setTimeout(() => n.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' }), 400); }
@@ -561,7 +578,6 @@ $('#view').addEventListener('touchend', swEnd); $('#view').addEventListener('tou
 let tick = false;
 function onScroll() {
   tick = false; document.body.classList.toggle('scrolled', scrollY > 40);
-  if (route === 'home') { const im = $('.hh-img'); if (im && !reduce && scrollY < innerHeight) im.style.translate = `0 ${scrollY * .28}px`; }
   if (route === 'days') { const w = $('.tlw'); if (w) { const r = w.getBoundingClientRect(), mid = innerHeight * .55; w.style.setProperty('--p', clamp(mid - r.top, 0, r.height) + 'px'); $$('.st', w).forEach(s => s.classList.toggle('hit', s.getBoundingClientRect().top + 30 < mid)); } }
 }
 addEventListener('scroll', () => { if (!tick) { tick = true; requestAnimationFrame(onScroll); } }, { passive: true });
@@ -584,7 +600,7 @@ function costChange(fn) { const a = $('#totE').textContent; fn(); save(); render
 
 /* ============ ΠΑΤΗΜΑΤΑ ============ */
 document.addEventListener('click', e => {
-  const t = e.target.closest('a[href^="#/"],[data-close],[data-day],[data-goday],[data-item],[data-extra],[data-ex],[data-spot],[data-set],[data-book],[data-gmap],[data-mm],[data-gs],[data-gc],[data-poi],[data-lift],[data-me],[data-bk],[data-step],[data-wday],[data-wseg],[data-mode],[data-story],[data-deck],[data-dk],[data-dkun],[data-share],[data-copy],[data-addall],[data-syp],[data-syn],#sosBtn,#topBack,#inst');
+  const t = e.target.closest('a[href^="#/"],[data-close],[data-day],[data-goday],[data-item],[data-extra],[data-ex],[data-spot],[data-set],[data-book],[data-gmap],[data-mm],[data-gs],[data-gc],[data-poi],[data-lift],[data-me],[data-bk],[data-step],[data-wday],[data-wseg],[data-leg],[data-mode],[data-story],[data-deck],[data-dk],[data-dkun],[data-share],[data-copy],[data-addall],[data-syp],[data-syn],#sosBtn,#topBack,#inst');
   if (!t) return; const d = t.dataset;
   if (t.matches('a[href^="#/"]')) { e.preventDefault(); return go(t.getAttribute('href').slice(2)); }
   if ('close' in d) return close();
@@ -599,6 +615,7 @@ document.addEventListener('click', e => {
   if ('gmap' in d) { S.mm = 'gud'; S.gs = 'ski'; save(); return go('map'); }
   if (d.mm) { if (d.mm === S.mm) return; S.mm = d.mm; save(); return render(); }
   if (d.gs) return setGud(d.gs);
+  if (d.leg) { const n = +d.leg; if (n !== mSel) return selLeg(n, true); if (!n) return selLeg(1, true); const l = LEGS[n - 1]; return openSheet(itemHtml(l.d, l.i)); }
   if (d.wday) return openSheet(wDayHtml(d.wday));
   if (d.wseg) { wxSeg = d.wseg; if (!wx) { wxErr = false; return loadWx(); } const y = scrollY; drawWx(); return scrollTo(0, y); }
   if (d.gc) return +d.gc === gSel ? gOpen() : gPick(+d.gc, true);

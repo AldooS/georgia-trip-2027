@@ -1,7 +1,7 @@
-const V = 'g27-v10', TILES = 'g27-tiles';
-importScripts('data.js?v=10');
+const V = 'g27-v11', TILES = 'g27-tiles';
+importScripts('data.js?v=11');
 const pics = [...new Set([...Object.values(GAL).flat(), ...Object.values(XPIC), ...DAYS.map(d => d.img), ...STORY.map(s => s.img), 'food', 'adjar', 'piste', 'para1', 'wPowder', 'gud_pano'])];
-const FILES = ['./', 'style.css?v=10', 'app.js?v=10', 'data.js?v=10', 'resort.js?v=10', 'weather.js?v=10', 'img/gmap.webp', 't/gmap.webp', 'lib/leaflet.js', 'lib/leaflet.css', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png',
+const FILES = ['./', 'style.css?v=11', 'app.js?v=11', 'data.js?v=11', 'resort.js?v=11', 'trip.js?v=11', 'img/tmap.webp', 'weather.js?v=11', 'img/gmap.webp', 't/gmap.webp', 'lib/leaflet.js', 'lib/leaflet.css', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png',
   ...['greek', 'latin', 'latin-ext'].map(n => `fonts/commissioner-${n}-wght-normal.woff2`), ...pics.map(p => `img/${p}.webp`), ...pics.map(p => `t/${p}.webp`)];
 self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== V && x !== TILES).map(x => caches.delete(x)))).then(() => self.clients.claim())));

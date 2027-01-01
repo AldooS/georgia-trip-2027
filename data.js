@@ -325,9 +325,9 @@ const STORY = [
 
 /* Σύνολα στον χάρτη */
 const MAPSETS = {
-  all: ['Όλο το ταξίδι', ['kut', 'old', 'jvari', 'ananuri', 'stay', 'bridgeD']],
-  tue: ['Τρίτη', ['bus', 'locker', 'old', 'peace', 'car', 'sameba', 'chron', 'jvari', 'sveti', 'stay']],
-  sat: ['Σάββατο', ['stay', 'bridgeD', 'stg', 'fall', 'car', 'peace', 'bus']],
+  all: ['Πώς πάμε', []],
+  tue: ['Στάσεις Τρίτης', ['bus', 'locker', 'old', 'peace', 'car', 'sameba', 'chron', 'jvari', 'sveti']],
+  sat: ['Στάσεις Σαββάτου', ['bridgeD', 'stg', 'fall']],
   city: ['Ιδέες στην Τιφλίδα', ['narikala', 'fabrika', 'winebar', 'mtats', 'sulfur', 'peace']]
 };
 
