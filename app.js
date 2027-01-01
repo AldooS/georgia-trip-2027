@@ -81,27 +81,30 @@ function countdown() {
   return [[Math.floor(ms / 864e5), 'μέρα', 'μέρες'], [Math.floor(ms % 864e5 / 36e5), 'ώρα', 'ώρες'], [Math.floor(ms % 36e5 / 6e4), 'λεπτό', 'λεπτά']].map(x => `<span><b>${x[0]}</b>${x[0] === 1 ? x[1] : x[2]}</span>`).join('');
 }
 const bkDone = () => BOOK.filter(b => S.bk[b.id] != null).length;
-function bookCard() {
-  const n = bkDone();
-  return `<a class="bkc" href="#/book"><span><b>${n === BOOK.length ? 'Όλα κλεισμένα' : 'Να κλείσουμε'}</b><small>${n ? `${n} από ${BOOK.length} έτοιμα` : 'Λεωφορείο, βαλίτσες, αμάξι, board, ασφάλεια. 3–4 επιλογές για το καθένα.'}</small></span><i class="bkd">${BOOK.map(b => `<u class="${S.bk[b.id] != null ? 'on' : ''}">${S.bk[b.id] != null ? IC.check : IC[b.ic]}</u>`).join('')}</i></a>`;
+/* ένα μόνο «επόμενο βήμα»: πρώτα κρατήσεις, μετά βαλίτσα */
+function nextStep() {
+  if (Date.now() >= START) return '';
+  const n = bkDone(), b = BOOK.find(x => S.bk[x.id] == null), bar = (a, t) => `<u class="nsb" aria-hidden="true">${Array.from({ length: t }, (_, i) => `<i class="${i < a ? 'on' : ''}"></i>`).join('')}</u>`;
+  if (b) return `<button class="ns" data-book="${b.id}"><i>${IC[b.ic]}</i><span><small>Επόμενο να κλείσουμε, ${n + 1} από ${BOOK.length}</small><b>${b.n}</b>${bar(n, BOOK.length)}</span>${IC.chev}</button>`;
+  const c = ckDone(); if (c < ckAll.length) return `<a class="ns" href="#/check"><i>${IC.bag}</i><span><small>Όλα κλεισμένα. Μένει η βαλίτσα</small><b>Τι να πάρω, ${c} από ${ckAll.length}</b></span>${IC.chev}</a>`;
+  return `<p class="ns ns-ok"><i>${IC.check}</i><span><small>Όλα κλεισμένα, βαλίτσα έτοιμη</small><b>Μένει μόνο να φύγουμε</b></span></p>`;
 }
 function viewHome() {
   const { now, next } = nowNext();
-  const live = during() && next ? `<section class="live"><small>Τώρα: ${now ? now.it.t : ''}</small><button data-goday="${next.d.id}"><span><em>Μετά, στις ${tmLabel(next.it.tm)}</em><b>${next.it.t}</b></span>${IC.chev}</button></section>` : '';
+  const live = during() && next ? `<button class="ns" data-goday="${next.d.id}"><i>${IC.play}</i><span><small>Τώρα: ${now ? now.it.t : ''}</small><b>${tmLabel(next.it.tm)}, ${next.it.t}</b></span>${IC.chev}</button>` : '';
   const today = during() && now ? now.d.id : null;
-  return `<section class="cd"><p>Φεύγουμε για Γεωργία σε</p><div id="count">${countdown()}</div></section>
-  <div class="pad">${live}
-  <nav class="dl" aria-label="Οι μέρες">${DAYS.map(d => `<button data-goday="${d.id}" class="${d.id === today ? 'now' : ''}"><img ${pi(d.img, small)} alt=""><span><small>${d.d.replace(' Φεβρουαρίου', '/2')}${d.id === today ? ', σήμερα' : ''}</small><b>${d.t}</b></span>${IC.chev}</button>`).join('')}</nav>
-  ${bookCard()}
+  return `<section class="cd"><img ${pi('gud_pano', big)} alt=""><div class="cd-t">${Date.now() < START ? '<p>Φεύγουμε για Γεωργία σε</p>' : ''}<div id="count">${countdown()}</div></div></section>
+  <div class="pad home">${live || nextStep()}
+  <h2 class="h2">Οι μέρες</h2>
+  <nav class="dl" aria-label="Οι μέρες">${DAYS.map(d => `<button data-goday="${d.id}" class="${d.id === today ? 'now' : ''}"><span class="dl-d"><small>${d.s}</small><b>${d.num}</b></span><span><b>${d.t}</b>${d.id === today ? '<small>Σήμερα</small>' : ''}</span><img ${pi(d.img, small)} alt=""></button>`).join('')}</nav>
   <div id="wx"></div>
-  <button class="gmc" data-gmap><img src="t/gmap.webp" alt=""><span><b>Χάρτης Γκουνταούρι</b><small>Πίστες, λιφτ, ξενοδοχεία, μαγαζιά</small></span>${IC.chev}</button>
-  <a class="idc" href="#/extras"><span class="fan"><img ${pi('para1', small)} alt=""><img ${pi('wFab', small)} alt=""><img ${pi('wPowder', small)} alt=""></span><span><b>Ιδέες για έξτρα</b><small>${exOn().length ? `Έχεις διαλέξει ${exOn().length}` : 'Paragliding, snowmobile, πάρτι, spa'}</small></span>${IC.chev}</a>
-  <section class="sec"><h2>Χρήσιμα</h2></section>
-  <nav class="ulist" aria-label="Χρήσιμα">${USE.map(u => `<a href="#/${u[0]}">${IC[u[1]]}<b>${u[2]}</b><small>${u[3]()}</small>${IC.chev}</a>`).join('')}</nav></div>`;
+  <h2 class="h2">Χρήσιμα</h2>
+  <nav class="ug" aria-label="Χρήσιμα">${USE.map(u => `<a href="#/${u[0]}">${IC[u[1]]}<b>${u[2]}</b><small>${u[3]()}</small></a>`).join('')}</nav>
+  <p class="hl"><a href="#/install">Βάλ' το στο κινητό σου</a><a href="#/about">Πηγές και φωτογραφίες</a></p></div>`;
 }
-function xcard(e) {
+function xcard(e, day) {
   const on = !!S.ex[e.id];
-  return `<article class="xc ${on ? 'on' : ''}"><button class="xc-o" data-extra="${e.id}"><span class="xc-i ${isNight(e) ? 'nite' : ''}"><img ${pi(exPic(e), small)} alt="" loading="lazy">${isNight(e) ? IC.music : ''}</span><span class="xc-t"><b>${e.n}</b><small>${eurTag(e)}</small></span></button><button class="xc-a" data-ex="${e.id}" aria-pressed="${on}" aria-label="${on ? 'Βγάλε από το πλάνο' : 'Βάλε στο πλάνο'}: ${e.n}">${on ? IC.check : IC.plus}</button></article>`;
+  return `<article class="xc ${on ? 'on' : ''}"><button class="xc-o" data-extra="${e.id}"><span class="xc-i ${isNight(e) ? 'nite' : ''}"><img ${pi(exPic(e), small)} alt="" loading="lazy">${isNight(e) ? IC.music : ''}</span><span class="xc-t"><b>${e.n}</b><small>${day === true ? `${dname(e.d)}, ${eurTag(e).replace('Ρ', 'ρ').replace('Δωρ', 'δωρ')}` : eurTag(e)}</small></span></button><button class="xc-a" data-ex="${e.id}" aria-pressed="${on}" aria-label="${on ? 'Βγάλε από το πλάνο' : 'Βάλε στο πλάνο'}: ${e.n}">${on ? IC.check : IC.plus}</button></article>`;
 }
 
 /* ============ ΜΕΡΕΣ ============ */
@@ -115,6 +118,7 @@ function row(d, it, st) {
   const th2 = it.k === 'board' ? { wed: 'piste', thu: 'wUns', fri: 'gud_pano' }[d.id] : thumb;
   return `<li class="st st-${it.k} ${st}" ${it.ex ? `style="--c:${CATC[it.cat]}"` : ''}><button ${attr}><time>${tmLabel(it.tm) === it.tm ? it.tm : '00:00'}</time><span class="nd">${ic}</span><span class="st-b"><b>${it.t}</b>${it.dur ? `<em>${it.dur}</em>` : ''}${it.ex ? `<em class="ex">Έξτρα, ${eurTag(ex)}</em>` : ''}${it.x ? `<small>${it.x}</small>` : ''}${st === 'now' ? '<strong>Τώρα</strong>' : ''}</span>${th2 ? `<img ${pi(th2, small)} alt="" loading="lazy">` : `<span class="go">${IC.chev}</span>`}</button></li>`;
 }
+const dayMap = id => id === 'mon' || id === 'sun' ? '' : `<button class="btn dmap" data-dmap="${id}">${IC.map}${id === 'tue' || id === 'sat' ? 'Η μέρα στον χάρτη' : 'Πίστες και λιφτ στον χάρτη'}</button>`;
 function dayPane(id) {
   const d = DAYOF[id], i = DAYS.indexOf(d), its = dayItems(d), n = Date.now(), cur = during() ? nowNext().now : null;
   let last = '', html = '';
@@ -125,7 +129,7 @@ function dayPane(id) {
   });
   const sug = EXTRAS.filter(e => e.d === id && !S.ex[e.id] && satOk(e.id)), pv = DAYS[i - 1], nx = DAYS[i + 1];
   return `<header class="dh"><img ${pi(d.img, big)} alt=""><div><small>${d.d}</small><h1>${d.t}</h1></div></header>
-  <div class="dsum"><p>${d.sum}</p><ul>${d.facts.map(f => `<li>${IC[f[0]]}${f[1]}</li>`).join('')}</ul></div>${dayWx(id)}${id === 'sat' ? satCard() : ''}
+  <div class="dsum"><p>${d.sum}</p><ul>${d.facts.map(f => `<li>${IC[f[0]]}${f[1]}</li>`).join('')}</ul>${dayMap(id)}</div>${dayWx(id)}${id === 'sat' ? satCard() : ''}
   <div class="tlw">${html}</ol></div>
   ${sug.length ? `<section class="sug"><h3>Χωράνε και αυτά ${{ mon: 'τη Δευτέρα', tue: 'την Τρίτη', wed: 'την Τετάρτη', thu: 'την Πέμπτη', fri: 'την Παρασκευή', sat: 'το Σάββατο', sun: 'την Κυριακή' }[id]}</h3></section><div class="rail">${sug.map(xcard).join('')}</div>` : ''}
   <nav class="pager" aria-label="Άλλη μέρα">${pv ? `<button data-day="${pv.id}" class="pv">${IC.back}<span><small>Πριν</small><b>${dname(pv.id)}</b></span></button>` : ''}${nx ? `<button data-day="${nx.id}" class="nx"><span><small>${nx.d.split(' ')[0]}</small><b>${nx.t}</b></span>${IC.chev}</button>` : `<button data-story class="nx"><span><small>Τέλος</small><b>Ξαναδές το ταξίδι</b></span>${IC.play}</button>`}</nav>`;
@@ -336,38 +340,51 @@ function whereAmI() {
 let bkOpen = null;
 function bkStep(b, i) {
   const done = S.bk[b.id] != null, op = bkOpen === b.id, pick = done && b.o ? b.o[S.bk[b.id]] : null;
-  const opt = (o, j) => `<li class="op ${S.bk[b.id] === j ? 'sel' : ''}"><div class="op-h"><b>${o.n}</b><span>${o.p}${o.e ? `<small>${o.e}</small>` : ''}</span></div>${!j ? '<em>Πρόταση</em>' : ''}<p>${o.x}</p>
-    <div class="op-a">${o.u ? `<a class="op-go" target="_blank" rel="noopener" href="${o.u}">Κλείσε εδώ${IC.web}</a>` : `<a class="op-go" target="_blank" rel="noopener" href="${mapOpen(o.q)}">Πας εκεί, χωρίς κράτηση${IC.pin}</a>`}${o.tel ? `<a class="op-i" href="tel:${o.tel}" aria-label="Κλήση, ${o.n}">${IC.call}</a>` : ''}${o.q && o.u ? `<a class="op-i" target="_blank" rel="noopener" href="${mapOpen(o.q)}" aria-label="Χάρτης, ${o.n}">${IC.pin}</a>` : ''}<button class="op-i op-k" data-bk="${b.id}:${j}" aria-pressed="${S.bk[b.id] === j}" aria-label="Το κλείσαμε: ${o.n}">${IC.check}</button></div></li>`;
+  const acts = (o, j) => `<p>${o.x}</p>
+    <div class="op-a">${o.u ? `<a class="op-go" target="_blank" rel="noopener" href="${o.u}">Κλείσε εδώ${IC.web}</a>` : `<a class="op-go" target="_blank" rel="noopener" href="${mapOpen(o.q)}">Πας εκεί, χωρίς κράτηση${IC.pin}</a>`}${o.tel ? `<a class="op-i" href="tel:${o.tel}" aria-label="Κλήση, ${o.n}">${IC.call}</a>` : ''}${o.q && o.u ? `<a class="op-i" target="_blank" rel="noopener" href="${mapOpen(o.q)}" aria-label="Χάρτης, ${o.n}">${IC.pin}</a>` : ''}</div>
+    <button class="op-k" data-bk="${b.id}:${j}" aria-pressed="${S.bk[b.id] === j}"><i>${IC.check}</i>${S.bk[b.id] === j ? 'Κλεισμένο. Πάτα για αναίρεση' : 'Το κλείσαμε'}</button>`;
+  const head = o => `<span class="op-h"><b>${o.n}</b><span>${o.p}${o.e ? `<small>${o.e}</small>` : ''}</span></span>`;
+  /* η πρόταση (ή ό,τι κλείσαμε) ανοιχτή, οι άλλες με ένα πάτημα */
+  const main = done && b.o ? S.bk[b.id] : 0;
+  const opt = (o, j) => j === main ? `<li class="op op-m ${done ? 'sel' : ''}"><em>${done ? 'Κλεισμένο' : 'Η πρότασή μας'}</em>${head(o)}${acts(o, j)}</li>` : '';
+  const alt = (o, j) => j === main ? '' : `<li class="op"><details name="op-${b.id}"><summary>${head(o)}${IC.chev}</summary>${acts(o, j)}</details></li>`;
   return `<section class="bk ${done ? 'done' : ''} ${op ? 'op1' : ''}" id="bk-${b.id}"><button class="bk-h" data-step="${b.id}" aria-expanded="${op}"><i>${done ? IC.check : i + 1}</i><span><b>${b.n}</b><small>${done ? (pick ? `Κλεισμένο: ${pick.n}` : 'Έτοιμο') : b.w}</small></span>${b.o && !done ? `<u>${b.o.length} επιλογές</u>` : ''}${IC.chev}</button>
   ${op ? `<div class="bk-b">${b.legs ? `<dl class="legs">${b.legs.map(l => `<div><dt>${l[0]}</dt><dd><b>${l[1]}</b>${l[2]}</dd></div>`).join('')}</dl>` : ''}
-    ${b.o ? `<ol class="ops">${b.o.map(opt).join('')}</ol>` : `<p>${b.txt}</p><h3>Να γράφει ρητά</h3><ul class="tips">${b.need.map(n => `<li>${n}</li>`).join('')}</ul><button class="tog ${done ? 'on' : ''}" data-bk="${b.id}:0">${IC.check}<span>${done ? 'Την έχω. Άλλαξέ το' : 'Την έχω'}</span></button>`}
+    ${b.o ? `<ol class="ops">${b.o.map(opt).join('')}</ol><h3>${b.o.length === 2 ? 'Άλλη επιλογή' : 'Άλλες επιλογές'}</h3><ol class="ops ops-a">${b.o.map(alt).join('')}</ol>` : `<p>${b.txt}</p><h3>Να γράφει ρητά</h3><ul class="tips">${b.need.map(n => `<li>${n}</li>`).join('')}</ul><button class="tog ${done ? 'on' : ''}" data-bk="${b.id}:0">${IC.check}<span>${done ? 'Την έχω. Άλλαξέ το' : 'Την έχω'}</span></button>`}
     ${b.note ? `<p class="bk-n">${IC.warn}<span>${b.note}</span></p>` : ''}</div>` : ''}</section>`;
 }
+const bkProg = () => { const n = bkDone(); return `<p class="prg"><b>${n === BOOK.length ? 'Όλα κλεισμένα' : `${n} από ${BOOK.length} κλεισμένα`}</b><span>${n === BOOK.length ? 'Καλό ταξίδι.' : 'Πήγαινε με τη σειρά, από πάνω προς τα κάτω.'}</span><u class="nsb" aria-hidden="true">${BOOK.map((_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</u></p>`; };
 function viewBook() {
   if (bkOpen === null) bkOpen = (BOOK.find(b => S.bk[b.id] == null) || { id: '' }).id;
-  return `<div class="pad"><h1 class="h1">Κρατήσεις</h1><p class="lead">Πέντε πράγματα, με αυτή τη σειρά. Μόλις κλείσεις κάτι, πάτα το ✓ δίπλα του.</p><div id="bks">${BOOK.map(bkStep).join('')}</div>
+  return `<div class="pad"><div id="bkp">${bkProg()}</div><div id="bks">${BOOK.map(bkStep).join('')}</div>
   <section class="nob"><h2 class="h2">Δεν θέλουν κράτηση</h2><p><b>Κάρτα λιφτ:</b> 305 GEL (~${eur(305)} €) για 3 μέρες, στο ταμείο την Τετάρτη το πρωί.</p><p><b>Diamond Bridge:</b> εισιτήριο στην είσοδο, αν πάμε.</p></section>
-  <p class="fine">Τα ✓ μένουν μόνο στο δικό σου κινητό. Πείτε στην παρέα ποιος κλείνει τι. Τιμές από τις σελίδες των εταιρειών και οδηγούς, έλεγχος 1/1/2027. Για τις μέρες μας μπορεί να αλλάζουν.</p></div>`;
+  <p class="fine">Ό,τι σημειώνεις ως κλεισμένο μένει μόνο στο δικό σου κινητό. Πείτε στην παρέα ποιος κλείνει τι. Τιμές από τις σελίδες των εταιρειών και οδηγούς, έλεγχος 1/1/2027. Για τις μέρες μας μπορεί να αλλάζουν.</p></div>`;
 }
-function bkDraw(id) { const y = scrollY; $('#bks').innerHTML = BOOK.map(bkStep).join(''); scrollTo(0, y); const e = $('#bk-' + id), t = e.getBoundingClientRect().top; if (bkOpen && (t < 60 || t > innerHeight * .6)) scrollTo({ top: scrollY + t - 70, behavior: reduce ? 'auto' : 'smooth' }); }
+function bkDraw(id) { const y = scrollY; $('#bks').innerHTML = BOOK.map(bkStep).join(''); $('#bkp').innerHTML = bkProg(); scrollTo(0, y); const e = $('#bk-' + id), t = e.getBoundingClientRect().top; if (bkOpen && (t < 60 || t > innerHeight * .6)) scrollTo({ top: scrollY + t - 70, behavior: reduce ? 'auto' : 'smooth' }); }
 
 /* ============ ΙΔΕΕΣ ============ */
 function pickBar() {
   const on = exOn(), g = on.reduce((a, e) => a + (e.g || 0), 0);
   return on.length ? `<div class="pbar"><span><b>${on.length} ${on.length === 1 ? 'επιλογή' : 'επιλογές'}</b><small>${g ? `+${g} GEL, ~${eur(g)} € το άτομο` : 'χωρίς επιπλέον κόστος'}</small></span><button data-share>${IC.share}Στείλ' το στην παρέα</button></div>` : '';
 }
+let xCat = 'extreme';
+const CATN = { extreme: 'Extreme', night: 'Βράδυ', chill: 'Χαλαρά', food: 'Φαγητό' };
+const catL = () => xCat === 'mine' ? exOn() : EXTRAS.filter(e => e.cat === xCat);
+const catGrid = () => { const l = catL(); return l.length ? l.map(e => xcard(e, true)).join('') : '<p class="xnone">Δεν έχεις διαλέξει κάτι ακόμα. Πάτα + σε όποια ιδέα σου αρέσει και θα μαζεύονται εδώ.</p>'; };
+function drawCat() { $('#xg').innerHTML = catGrid(); $$('[data-cat]').forEach(b => { const on = b.dataset.cat === xCat; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); }
 function viewExtras() {
-  return `<div class="pad"><h1 class="h1">Ιδέες για έξτρα</h1><p class="lead">Πάτα το + σε ό,τι ψήνεσαι. Μπαίνει μόνο του στη σωστή μέρα και στο κόστος.</p>
-  <button class="deckcta" data-deck><span class="fan"><img ${pi('para1', small)} alt=""><img ${pi('wFab', small)} alt=""><img ${pi('wPowder', small)} alt=""></span><span><b>Διάλεξε με swipe</b><small>${EXTRAS.length} ιδέες, δύο λεπτά. Δεξιά αν ψήνεσαι.</small></span>${IC.chev}</button></div>
+  return `<div class="pad"><p class="lead">Πάτα + σε ό,τι ψήνεσαι. Μπαίνει μόνο του στη σωστή μέρα και στο κόστος.</p></div>
+  <div class="xtabs" role="group" aria-label="Κατηγορία">${Object.entries(CATN).map(([k, n]) => `<button data-cat="${k}" class="${k === xCat ? 'on' : ''}" aria-pressed="${k === xCat}">${n}</button>`).join('')}<button data-cat="mine" class="${xCat === 'mine' ? 'on' : ''}" aria-pressed="${xCat === 'mine'}">Δικά μου</button></div>
+  <div id="xg" class="xg">${catGrid()}</div>
+  <div class="pad"><button class="deckcta" data-deck><span class="fan"><img ${pi('para1', small)} alt=""><img ${pi('wFab', small)} alt=""><img ${pi('wPowder', small)} alt=""></span><span><b>Διάλεξε με swipe</b><small>Όλες οι ιδέες μία μία. Δεξιά αν ψήνεσαι.</small></span>${IC.chev}</button></div>
   <div id="pbar" class="pbar-w">${pickBar()}</div>
-  ${Object.entries(CATS).map(([k, n]) => { const l = EXTRAS.filter(e => e.cat === k); return `<section class="cat" style="--c:${CATC[k]}"><h2>${IC[CATI[k]]}${n}<small>${l.length}</small></h2><div class="rail">${l.map(xcard).join('')}</div></section>`; }).join('')}
   <div class="pad"><details class="acc"><summary>${IC.warn}<b>Αν κλείσουν τα λιφτ από αέρα</b>${IC.chev}</summary><div><p>Χιονοπέδιλα στην κοιλάδα Khada, spa, khinkali με κρασί, ή κατεβαίνετε στο Ανανούρι και στη Μτσχέτα.</p></div></details>
   <details class="acc"><summary>${IC.music}<b>Γιατί δεν έχει Bassiani και KHIDI</b>${IC.chev}</summary><div><p>Τα δύο μεγάλα techno clubs της Τιφλίδας ανοίγουν μόνο Παρασκευή και Σάββατο, από τις 23:00 ή τα μεσάνυχτα. Το λεωφορείο σας φεύγει Σάββατο 23:00. Χωράνε μόνο αν πάτε στο Κουταΐσι με ταξί ή transfer γύρω στις 00:30, για να είστε στο αεροδρόμιο κατά τις 04:30. Είσοδος περίπου 20–50 GEL με εισιτήριο online.</p></div></details>
   <details class="acc"><summary>${IC.home}<b>Γιατί δεν πάμε Kazbegi</b>${IC.chev}</summary><div><p>Ο δρόμος Γκουνταούρι–Kobi κλείνει συχνά τον χειμώνα και θα έτρωγε μια μέρα από το board. Αν κλείσουν τα λιφτ και ο δρόμος είναι ανοιχτός, αξίζει.</p></div></details></div>`;
 }
 
 /* ============ ΧΡΗΣΙΜΑ ============ */
-const USE = [['cost', 'euro', 'Κόστος', () => `~${eur(total().all)} €`], ['check', 'check', 'Τι να πάρω', () => `${ckDone()} από ${ckAll.length}`], ['docs', 'id', 'Ταυτότητα, ασφάλεια', () => 'Τι χρειάζεσαι'], ['phones', 'call', 'Τηλέφωνα', () => '112, πρεσβεία'], ['road', 'car', 'Στον δρόμο', () => 'Χιόνι, αλυσίδες'], ['food', 'food', 'Τι θα φάμε', () => 'Khinkali'], ['install', 'phone', 'Στο κινητό σου', () => 'Και χωρίς σήμα'], ['about', 'cam', 'Πηγές, φωτογραφίες', () => '']];
+const USE = [['cost', 'euro', 'Κόστος', () => `~${eur(total().all)} €`], ['check', 'check', 'Τι να πάρω', () => `${ckDone()} από ${ckAll.length}`], ['docs', 'id', 'Ταυτότητα', () => 'Και ασφάλεια'], ['phones', 'call', 'Τηλέφωνα', () => '112, πρεσβεία'], ['road', 'car', 'Στον δρόμο', () => 'Χιόνι, αλυσίδες'], ['food', 'food', 'Τι θα φάμε', () => 'Khinkali']];
 function viewCost() {
   const ck = S.mode === 'cheap' ? 'c' : 'v', t = total(), mx = Math.max(...COSTS.map(c => c.v));
   const bar = (n, x, g, c) => `<li><div><b>${n}</b><span>${g} GEL <i>~${eur(g)} €</i></span></div><u style="--w:${Math.min(1, g / mx)};${c ? `--c:${c}` : ''}"></u><small>${x || ''}</small></li>`;
@@ -592,7 +609,7 @@ function toggleEx(id) {
   toast(S.ex[id] ? (c ? `Μπήκε ${dname(e.d)} ${tmLabel(e.tm)}. Πέφτει κοντά με «${c.n}»` : `Μπήκε στο πλάνο: ${dname(e.d)} ${tmLabel(e.tm)}`) : 'Βγήκε από το πλάνο', S.ex[id] && !over ? `<button data-goday="${e.d}">Δες το</button>` : '');
   if (over === 'sheet') { const b = $('.tog[data-ex]'); if (b) { const t = document.createElement('div'); t.innerHTML = extraHtml(id); b.replaceWith($('.tog', t)); } }
   $$(`.xc-a[data-ex="${id}"]`).forEach(b => { b.innerHTML = S.ex[id] ? IC.check : IC.plus; b.setAttribute('aria-pressed', !!S.ex[id]); b.closest('.xc').classList.toggle('on', !!S.ex[id]); if (!reduce) b.animate([{ transform: 'scale(.6)' }, { transform: 'scale(1.18)' }, { transform: 'scale(1)' }], { duration: 300 }); });
-  const pb = $('#pbar'); if (pb) pb.innerHTML = pickBar();
+  const pb = $('#pbar'); if (pb) { pb.innerHTML = pickBar(); if (xCat === 'mine') drawCat(); }
   if (route === 'days' && !over) { const y = scrollY; $('#pane').innerHTML = dayPane(curDay()); scrollTo(0, y); }
   chrome();
 }
@@ -601,7 +618,7 @@ function costChange(fn) { const a = $('#totE').textContent; fn(); save(); render
 
 /* ============ ΠΑΤΗΜΑΤΑ ============ */
 document.addEventListener('click', e => {
-  const t = e.target.closest('a[href^="#/"],[data-close],[data-day],[data-goday],[data-item],[data-extra],[data-ex],[data-spot],[data-set],[data-book],[data-gmap],[data-mm],[data-gs],[data-gc],[data-poi],[data-lift],[data-me],[data-bk],[data-step],[data-wday],[data-wseg],[data-leg],[data-sat],[data-pd],[data-mode],[data-story],[data-deck],[data-dk],[data-dkun],[data-share],[data-copy],[data-addall],[data-syp],[data-syn],#sosBtn,#topBack,#inst');
+  const t = e.target.closest('a[href^="#/"],[data-close],[data-day],[data-goday],[data-item],[data-extra],[data-ex],[data-spot],[data-set],[data-book],[data-dmap],[data-cat],[data-mm],[data-gs],[data-gc],[data-poi],[data-lift],[data-me],[data-bk],[data-step],[data-wday],[data-wseg],[data-leg],[data-sat],[data-pd],[data-mode],[data-story],[data-deck],[data-dk],[data-dkun],[data-share],[data-copy],[data-addall],[data-syp],[data-syn],#sosBtn,#topBack,#inst');
   if (!t) return; const d = t.dataset;
   if (t.matches('a[href^="#/"]')) { e.preventDefault(); return go(t.getAttribute('href').slice(2)); }
   if ('close' in d) return close();
@@ -613,7 +630,8 @@ document.addEventListener('click', e => {
   if (d.spot) { if (d.i != null && +d.i !== mSel) return selMark(+d.i, true); const x = EXTRAS.find(z => z.s === d.spot); return openSheet(x && S.mapset === 'city' && d.spot !== 'gud' && d.spot !== 'bridgeD' ? extraHtml(x.id) : spotHtml(d.spot)); }
   if (d.set) return setMap(d.set);
   if (d.book) { bkOpen = d.book; return go('book'); }
-  if ('gmap' in d) { S.mm = 'gud'; S.gs = 'ski'; save(); return go('map'); }
+  if (d.dmap) { const tr = d.dmap === 'tue' || d.dmap === 'sat'; S.mm = tr ? 'trip' : 'gud'; if (tr) S.mapset = d.dmap; else S.gs = 'ski'; save(); return go('map'); }
+  if (d.cat) { xCat = d.cat; const y = scrollY, top = $('#xg').offsetTop - $('.xtabs').offsetHeight - $('#top').offsetHeight; drawCat(); return scrollTo(0, Math.min(y, top)); }
   if (d.mm) { if (d.mm === S.mm) return; S.mm = d.mm; save(); return render(); }
   if (d.gs) return setGud(d.gs);
   if (d.sat) { if (d.sat === S.sat) return; S.sat = d.sat; save(); applyPlan(); const y = scrollY; render(); scrollTo(0, y); return toast(S.sat === 'bridge' ? 'Το Σάββατο έγινε Diamond Bridge' : 'Το Σάββατο έγινε χαλαρό'); }
