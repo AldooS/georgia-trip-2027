@@ -158,7 +158,7 @@ function setMap(k, first) {
   marks = ids.map((id, i) => L.marker(LL[id], { icon: pinIcon(id, i, false), title: SPOTS[id].n, alt: SPOTS[id].n, riseOnHover: true }).addTo(lmap).on('click', () => selMark(i, true)));
   const c = $('#mcards'); mIgnore = Date.now() + 500; c.innerHTML = ids.map(mcard).join(''); c.scrollLeft = 0;
   $$('[data-set]').forEach(b => { const on = b.dataset.set === k; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); if (on) b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: first || reduce ? 'auto' : 'smooth' }); });
-  const b = L.latLngBounds((k === 'mount' ? ['rent', 'gud', 'para', 'friendship'] : ids).map(i => LL[i]));
+  const b = L.latLngBounds((k === 'mount' ? ['rent', 'gud', 'para', 'friendship'] : k === 'tue' ? ids.slice(1, 6) : ids).map(i => LL[i]));
   first || reduce ? lmap.fitBounds(b, padOpt()) : lmap.flyToBounds(b, { ...padOpt(), duration: .9 });
   mSel = -1; selMark(0, false, true);
 }
