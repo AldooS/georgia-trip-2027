@@ -25,11 +25,11 @@ try { Object.assign(S, JSON.parse(localStorage.getItem('g27') || '{}')); } catch
 if (!MAPSETS[S.mapset]) S.mapset = 'all';
 S.mm = 'gud'; if (!SAT[S.sat]) S.sat = 'city'; if (S.v !== 12) { delete S.bk.locker; S.v = 12; }
 applyPlan();
-const save = () => { try { localStorage.setItem('g27', JSON.stringify(S)); } catch (e) {} };
+const save = () => { applyPlan(); try { localStorage.setItem('g27', JSON.stringify(S)); } catch (e) {} };
 const exOn = () => EXTRAS.filter(e => S.ex[e.id]);
 const atOf = (d, it) => new Date(`${d.date}T${it.tm}:00${it.gr ? '+02:00' : d.tz}`).getTime();
 function dayItems(d) {
-  const ex = exOn().filter(e => e.d === d.id && (S.sat === 'bridge' || !BRIDGE_ONLY.includes(e.id))).map(e => ({ k: 'ex', tm: e.tm, t: e.n, x: e.x, s: e.s, ex: e.id, g: e.g, cat: e.cat }));
+  const ex = exOn().filter(e => e.d === d.id && satOk(e.id)).map(e => ({ k: 'ex', tm: e.tm, t: e.n, x: e.x, s: e.s, ex: e.id, g: e.g, cat: e.cat }));
   return d.items.map((it, i) => ({ ...it, i })).concat(ex).sort((a, b) => atOf(d, a) - atOf(d, b));
 }
 const START = new Date('2027-02-01T19:00:00+02:00').getTime(), END = new Date('2027-02-07T07:45:00+02:00').getTime();
@@ -123,7 +123,7 @@ function dayPane(id) {
     const isNow = cur && cur.d.id === id && cur.it.t === it.t && cur.it.tm === it.tm;
     html += row(d, it, isNow ? 'now' : n > START && atOf(d, it) < n ? 'past' : '');
   });
-  const sug = EXTRAS.filter(e => e.d === id && !S.ex[e.id] && (S.sat === 'bridge' || !BRIDGE_ONLY.includes(e.id))), pv = DAYS[i - 1], nx = DAYS[i + 1];
+  const sug = EXTRAS.filter(e => e.d === id && !S.ex[e.id] && satOk(e.id)), pv = DAYS[i - 1], nx = DAYS[i + 1];
   return `<header class="dh"><img ${pi(d.img, big)} alt=""><div><small>${d.d}</small><h1>${d.t}</h1></div></header>
   <div class="dsum"><p>${d.sum}</p><ul>${d.facts.map(f => `<li>${IC[f[0]]}${f[1]}</li>`).join('')}</ul></div>${dayWx(id)}${id === 'sat' ? satCard() : ''}
   <div class="tlw">${html}</ol></div>
@@ -170,7 +170,7 @@ function setMap(k, first) {
   $$('[data-set]').forEach(b => { const on = b.dataset.set === k; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); if (on) b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: first || reduce ? 'auto' : 'smooth' }); });
   mSel = -1;
   if (all) return selLeg(0, false, first);
-  const b = L.latLngBounds((k === 'sat' && S.sat === 'city' ? ids.slice(0, 5) : ids).map(i => LL[i])), o = { ...padOpt(), paddingTopLeft: [50, 222], maxZoom: 15 };
+  const b = L.latLngBounds((k === 'sat' && S.sat === 'city' ? ids.slice(0, ids.indexOf('old')) : ids).map(i => LL[i])), o = { ...padOpt(), paddingTopLeft: [50, 222], maxZoom: 15 };
   first || reduce ? lmap.fitBounds(b, { ...o, animate: false }) : lmap.flyToBounds(b, { ...o, duration: .9 });
   marks = ids.map((id, i) => L.marker(LL[id], { icon: pinIcon(id, i, false), title: SPOTS[id].n, alt: SPOTS[id].n, riseOnHover: true }).addTo(tLay).on('click', () => selMark(i, true)));
   selMark(0, false, true); pTidy();
@@ -419,7 +419,7 @@ function itemHtml(day, i) {
   if (it.s) return spotHtml(it.s, { title: it.t, x: it.x, tips: it.tips, when }).replace('<h3>Κι άλλες', foot + '<h3>Κι άλλες');
   return `<figure class="gal gal-i">${IC[it.ic] || IC.pin}</figure><div class="sb"><h2>${it.t}</h2><p class="when">${when}</p>${it.x ? `<p class="sb-x">${it.x}</p>` : ''}${it.tips ? `<h3>Καλό να ξέρεις</h3><ul class="tips">${it.tips.map(t => `<li>${t}</li>`).join('')}</ul>` : ''}${foot}</div>`;
 }
-const extraHtml = id => { const e = EXTRAS.find(x => x.id === id), h = spotHtml(e.s, { extra: e, title: e.n, x: e.x, when: `${dname(e.d)}, ${tmLabel(e.tm)}` }); return id === 'para' ? h.replace(h.includes('<h3>Καλό') ? '<h3>Καλό' : '<h3>Κι άλλες', m => paraPick() + m) : h; };
+const extraHtml = id => { const e = EXTRAS.find(x => x.id === id), h = spotHtml(e.s, { extra: e, title: e.n, x: e.x, when: `${dname(e.d)}, ${tmLabel(e.tm)}` }); return e.s === 'para' ? h.replace(h.includes('<h3>Καλό') ? '<h3>Καλό' : '<h3>Κι άλλες', m => paraPick(id) + m) : h; };
 const sosHtml = () => `<div class="sb sb-sos"><h2>Έκτακτη ανάγκη</h2><a class="c112" href="tel:112">${IC.call}<span><b>Κάλεσε 112</b><small>Ασθενοφόρο, αστυνομία, πυροσβεστική</small></span></a><h3>Τι λες</h3><ul class="tips"><li>Πού είσαι: στο κατάλυμα λες «Upper Gudauri, near Shino lift» και τις συντεταγμένες <b>42.47553, 44.48047</b>.</li><li>Στην πίστα, ειδοποίησε πρώτα τον υπάλληλο στο πιο κοντινό λιφτ. Η ομάδα διάσωσης φτάνει πιο γρήγορα.</li><li>Μετά πάρε την ασφαλιστική σου. Το τηλέφωνο είναι στο συμβόλαιο.</li></ul><h3>Ελληνικές αρχές</h3>${telList(PHONES.slice(1, 3))}</div>`;
 
 /* ============ ΑΝΟΙΓΜΑ / ΚΛΕΙΣΙΜΟ, με το «πίσω» του κινητού ============ */
@@ -617,7 +617,7 @@ document.addEventListener('click', e => {
   if (d.mm) { if (d.mm === S.mm) return; S.mm = d.mm; save(); return render(); }
   if (d.gs) return setGud(d.gs);
   if (d.sat) { if (d.sat === S.sat) return; S.sat = d.sat; save(); applyPlan(); const y = scrollY; render(); scrollTo(0, y); return toast(S.sat === 'bridge' ? 'Το Σάββατο έγινε Diamond Bridge' : 'Το Σάββατο έγινε χαλαρό'); }
-  if (d.pd) { S.pd = d.pd; save(); applyPlan(); buzz(); openSheet(extraHtml('para')); return; }
+  if (d.pd) { S.pd = d.pd; save(); applyPlan(); buzz(); openSheet(extraHtml(d.pid || 'para')); return; }
   if (d.leg) { const n = +d.leg; if (n !== mSel) return selLeg(n, true); if (!n) return selLeg(1, true); const l = LEGS[n - 1]; return openSheet(itemHtml(l.d, l.i)); }
   if (d.wday) return openSheet(wDayHtml(d.wday));
   if (d.wseg) { wxSeg = d.wseg; if (!wx) { wxErr = false; return loadWx(); } const y = scrollY; drawWx(); return scrollTo(0, y); }

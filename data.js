@@ -87,6 +87,22 @@ const REG = {
 };
 
 Object.assign(SPOTS, {
+  raft: { n: 'Χειμερινό rafting στον Aragvi', r: 'ANA', q: 'Pasanauri rafting',
+    t: 'Rafting μέσα στον χειμώνα, στο ποτάμι δίπλα στον δρόμο Γκουνταούρι–Τιφλίδα. Διαδρομή 5 km, περίπου μισή ώρα, μόνο 12:00–16:00. Η βάρκα κοστίζει 350 ως 449 GEL, ανάλογα με τη σελίδα.',
+    tips: ['Ρωτήστε πού ακριβώς ξεκινάει και αν η στολή είναι μέσα στην τιμή.', 'Επιβεβαιώστε το την προηγούμενη μέρα: γίνεται μόνο αν το επιτρέπει το ποτάμι.', 'Στεγνά ρούχα, πετσέτα και δεύτερα παπούτσια έξω από τη βαλίτσα.', 'Η ασφάλειά σας πρέπει να γράφει ρητά rafting.'],
+    phone: '+995551355000', site: 'https://skyatlantida.com/activities/' },
+  buggy: { n: 'Buggy στο χιόνι', r: 'GUD', q: 'Gudauri Adventure New Gudauri Loft 1',
+    t: 'Διαδρομή 6 km, 30–40 λεπτά. Τετραθέσιο 499 GEL για όλη την παρέα, τριθέσιο 349 GEL. Συνάντηση στο Café Bar PILOT, New Gudauri, Loft 1.',
+    tips: ['Ρωτήστε αν οδηγείτε εσείς ή οδηγός.', 'Δίπλωμα μαζί σας και μηδέν αλκοόλ για όποιον οδηγεί.', 'Η ασφάλειά σας πρέπει να το καλύπτει.'],
+    phone: '+995551355000', site: 'https://gudauriadventure.com/en/' },
+  zip: { n: 'Zipline στη Λίμνη της Χελώνας', r: 'TBS', q: 'Turtle Lake Tbilisi zipline',
+    t: 'Κατεβαίνει 1.200 μέτρα πάνω από το δάσος, από τη λίμνη ως το πάρκο Vake. Περίπου 1,5 λεπτό.',
+    tips: ['Είναι εποχικό και εξαρτάται από τον καιρό. Μην πάτε χωρίς να σας πουν ότι λειτουργεί.', 'Στη λίμνη ανεβαίνει τελεφερίκ από το πάρκο Vake, με την κάρτα του μετρό.', 'Άλλες σελίδες γράφουν 50 και άλλες 100 GEL.'],
+    site: 'https://georgiantravelguide.com/en/zipline-on-turtle-lake' },
+  shoot: { n: 'Σκοπευτήριο στην Τιφλίδα', r: 'TBS', q: 'shooting range Tbilisi', ic: 'star',
+    t: 'Περίπου 40 λεπτά με εκπαιδευτή, ένα όπλο και 20 σφαίρες. Κλειστός χώρος, άρα δουλεύει και με κακό καιρό.',
+    tips: ['Κλείνει online από πριν. Κοιτάξτε τι όριο ηλικίας και τι έγγραφο ζητάνε.', 'Πάντα πριν το ποτό, ποτέ μετά.'],
+    site: 'https://www.getyourguide.com/en-gb/tbilisi-l1379/extreme-sports-adrenaline-tc85/' },
   stay: { n: 'Το κατάλυμά μας', r: 'GUD', q: '42.475528,44.480472', ic: 'bed',
     t: 'Στο πάνω Γκουνταούρι. Το πιο κοντινό λιφτ είναι το Shino, ~300 μέτρα σε ευθεία.',
     tips: ['Από την κορυφή του Shino, η πίστα Tatra 1 σε γυρίζει στη βάση του.', 'Η γόνδολα, οι ενοικιάσεις και τα μπαρ του New Gudauri είναι ~1,1 km σε ευθεία: αμάξι ή ταξί.', 'Αν η διεύθυνση δεν βρίσκεται, δείξτε στον οδηγό τις συντεταγμένες 42.47553, 44.48047.'] },
@@ -136,6 +152,7 @@ Object.assign(SPOTS, {
 });
 
 const LL = {
+  zip: [41.7005, 44.7540],
   stay: [42.475528, 44.480472],
   kut: [42.1764, 42.4825], bus: [41.7218, 44.7980], locker: [41.7214, 44.7990], old: [41.6878, 44.8111],
   peace: [41.6929, 44.8082], car: [41.6990, 44.7960], sameba: [41.6975, 44.8167], chron: [41.7705, 44.8104],
@@ -149,6 +166,7 @@ const LL = {
   narikala: [41.6878, 44.8086], fabrika: [41.7096, 44.8027], winebar: [41.6905, 44.8040], mtats: [41.6933, 44.7802]
 };
 const TAGS = {
+  raft: 'aragvi', zip: 'turtlelake', shoot: 'tbilisi',
   gud: 'gudauri', rent: 'gudauri', spa: 'gudauri', para: 'gudauriparagliding', snow: 'gudauri', free: 'gudaurifreeride',
   heli: 'heliskigeorgia', old: 'oldtbilisi', peace: 'bridgeofpeace', sameba: 'sameba', chron: 'chronicleofgeorgia',
   sulfur: 'abanotubani', jvari: 'jvari', sveti: 'svetitskhoveli', ananuri: 'ananuri', pasanauri: 'pasanauri',
@@ -160,10 +178,11 @@ const TAGS = {
 
 
 /* Θέση στον χάρτη κατά προσέγγιση */
-const APPROX = new Set(['bus','locker','car','spa','para','snow','free','heli','tubing','skating','snowshoe','kobicab','apres','blackdog','canudos','oldmonkey','bridgeD','stg','fall','fabrika','winebar','sulfur']);
+const APPROX = new Set(['zip','bus','locker','car','spa','para','snow','free','heli','tubing','skating','snowshoe','kobicab','apres','blackdog','canudos','oldmonkey','bridgeD','stg','fall','fabrika','winebar','sulfur']);
 
 /* Φωτογραφίες ανά σημείο (img/ μεγάλες, t/ μικρές) */
 const GAL = {
+  raft: ['wRaft'], buggy: ['wBuggy', 'wSnowmo'], zip: ['wTurtle'], shoot: ['wNight'],
   stay: ['gud_pano', 'wGud10'],
   kut: ['wWizz'], bus: ['wWizz'], old: ['cliff', 'wNight', 'wCable'], peace: ['wKura', 'bridge', 'wHoliday'], locker: ['wNight'],
   car: ['wPas'], sameba: ['sameba', 'wHoliday'], chron: ['chron'], sulfur: ['bath', 'wNight'], jvari: ['jvari'], sveti: ['sveti', 'adjar'],
@@ -174,10 +193,11 @@ const GAL = {
   blackdog: ['wGud10'], snowtime: ['wGud10'], canudos: ['gud_pano'], oldmonkey: ['peaks']
 };
 /* Φωτογραφίες που ΔΕΝ δείχνουν το ίδιο το σημείο */
-const GENERIC = { stay: 'Γκουνταούρι, όχι το κατάλυμα', locker: 'Παλιά Τιφλίδα', bus: 'Αεροδρόμιο Κουταΐσι', car: 'Χειμώνας στον δρόμο για το βουνό', rent: 'Πίστα στο Γκουνταούρι', spa: 'Γκουνταούρι', snow: 'Ενδεικτική, όχι από τη Γεωργία', free: 'Ενδεικτική, όχι από τη Γεωργία', stg: 'Φαράγγι Dashbashi', fall: 'Καταρράκτης στο Dashbashi', kobicab: 'Λιφτ στο Γκουνταούρι', tubing: 'Ενδεικτική, όχι από τη Γεωργία', skating: 'Γκουνταούρι', snowshoe: 'Μικρός Καύκασος', apres: 'Πίστα στο Γκουνταούρι', blackdog: 'Γκουνταούρι', snowtime: 'Γκουνταούρι', canudos: 'Γκουνταούρι', oldmonkey: 'Γκουνταούρι', bridgeD: 'Το sky bike, με τη γέφυρα πίσω', winebar: 'Κρασί από πιθάρι' };
+const GENERIC = { raft: 'Το ίδιο ποτάμι, καλοκαίρι', buggy: 'Ενδεικτική, όχι από τη Γεωργία', zip: 'Η λίμνη απ’ όπου ξεκινάει, Ιανουάριος', shoot: 'Παλιά Τιφλίδα', stay: 'Γκουνταούρι, όχι το κατάλυμα', locker: 'Παλιά Τιφλίδα', bus: 'Αεροδρόμιο Κουταΐσι', car: 'Χειμώνας στον δρόμο για το βουνό', rent: 'Πίστα στο Γκουνταούρι', spa: 'Γκουνταούρι', snow: 'Ενδεικτική, όχι από τη Γεωργία', free: 'Ενδεικτική, όχι από τη Γεωργία', stg: 'Φαράγγι Dashbashi', fall: 'Καταρράκτης στο Dashbashi', kobicab: 'Λιφτ στο Γκουνταούρι', tubing: 'Ενδεικτική, όχι από τη Γεωργία', skating: 'Γκουνταούρι', snowshoe: 'Μικρός Καύκασος', apres: 'Πίστα στο Γκουνταούρι', blackdog: 'Γκουνταούρι', snowtime: 'Γκουνταούρι', canudos: 'Γκουνταούρι', oldmonkey: 'Γκουνταούρι', bridgeD: 'Το sky bike, με τη γέφυρα πίσω', winebar: 'Κρασί από πιθάρι' };
 /* Ιδέες με δική τους φωτογραφία */
-const XPIC = { nightski: 'wGud25', skybike: 'skybike', swing: 'fall', canudos: 'gud_pano', oldmonkey: 'peaks', snowtime: 'wGud13', blackdog: 'wGud10', free: 'wTurn', heli: 'wPowder', snowL: 'wSnowmo', snowS: 'wSnowmo', pasanauri: 'wKhin' };
+const XPIC = { aero: 'para2', nightski: 'wGud25', skybike: 'skybike', swing: 'fall', canudos: 'gud_pano', oldmonkey: 'peaks', snowtime: 'wGud13', blackdog: 'wGud10', free: 'wTurn', heli: 'wPowder', snowL: 'wSnowmo', snowS: 'wSnowmo', pasanauri: 'wKhin' };
 const CREDITS = {
+  wRaft: 'Karelj, CC BY-SA 3.0', wTurtle: 'Александр Сигачёв, CC0', wBuggy: 'Paradise Chronicle, CC BY-SA 4.0',
   wFriend: 'Peter from Bern, CC BY-SA 2.0', wCable: 'Bernard Gagnon, CC BY 4.0', wMtats: 'Alexey Komarov, CC BY-SA 4.0', wFab: 'Tabeabenlakehal, CC BY-SA 4.0',
   wKhin: 'Vyacheslav Argenberg, CC BY 4.0', wNight: 'Vyacheslav Argenberg, CC BY 4.0', wKura: 'Vyacheslav Argenberg, CC BY 4.0', wHoliday: 'Vyacheslav Argenberg, CC BY 4.0',
   wPas: 'Mariam Japaridze, CC BY-SA 3.0', wGud10: 'rugbyxm, CC BY 2.0', wGud13: 'rugbyxm, CC BY 2.0', wGud25: 'rugbyxm, CC BY 2.0', wUns: 'Alexander Savonin, CC0',
@@ -248,6 +268,11 @@ const ELEV = [[0,10],[62,10],[104,50],[128,300],[142,450],[160,450],[172,650],[1
 /* ============ ΙΔΕΕΣ ============ */
 const CATS = { extreme: 'Extreme', night: 'Βράδυ και πάρτι', chill: 'Χαλαρά και θέα', food: 'Φαγητό και ποτό' };
 const EXTRAS = [
+  { id: 'raft', cat: 'extreme', d: 'sat', tm: '12:00', n: 'Χειμερινό rafting', g: 112, s: 'raft', x: 'Πάνω στον δρόμο της επιστροφής. 350–449 GEL η βάρκα, μοιρασμένη σε 4.' },
+  { id: 'buggy', cat: 'extreme', d: 'thu', tm: '17:15', n: 'Buggy στο χιόνι', g: 125, s: 'buggy', x: 'Τετραθέσιο 499 GEL, μοιρασμένο σε 4.' },
+  { id: 'aero', cat: 'extreme', d: 'thu', tm: '12:00', n: 'Ακροβατικό paragliding', g: 539, s: 'para', x: 'Ό,τι πιο κοντινό σε ελεύθερη πτώση. Πτήση 499 GEL συν 40 GEL λιφτ.' },
+  { id: 'zip', cat: 'extreme', d: 'sat', tm: '17:30', n: 'Zipline 1.200 μέτρων', g: 100, s: 'zip', x: 'Στην Τιφλίδα, μόνο αν λειτουργεί εκείνη τη μέρα.' },
+  { id: 'shoot', cat: 'extreme', d: 'sat', tm: '18:30', n: 'Σκοπευτήριο', g: 155, est: true, s: 'shoot', x: 'Από 58 $ με 20 σφαίρες. Καλό για κακό καιρό.' },
   { id: 'para', cat: 'extreme', d: 'thu', tm: '12:00', n: 'Paragliding', g: 389, s: 'para', x: 'Πτήση 349 GEL συν 40 GEL λιφτ.' },
   { id: 'free', cat: 'extreme', d: 'thu', tm: '10:00', n: 'Freeride με οδηγό', g: 220, s: 'free', x: 'Μισή μέρα εκτός πίστας με οδηγό.' },
   { id: 'heli', cat: 'extreme', d: 'thu', tm: '09:00', n: 'Heli-ski', g: null, s: 'heli', x: 'Για όσους θέλουν το απόλυτο. Ρωτήστε τιμή.' },

@@ -49,14 +49,21 @@ const SAT = {
     set: ['bridgeD', 'stg'], gas: 42, km: 500
   }
 };
-const BRIDGE_ONLY = ['skybike', 'swing'], BCOST = { n: 'Diamond Bridge', v: 79, c: 59, x: 'Οι πηγές λένε 49 ως 79' };
+const BRIDGE_ONLY = ['skybike', 'swing'], satOk = id => S.sat === 'bridge' ? id !== 'raft' : !BRIDGE_ONLY.includes(id), BCOST = { n: 'Diamond Bridge', v: 79, c: 59, x: 'Οι πηγές λένε 49 ως 79' };
 function applyPlan() {
-  const p = SAT[S.sat] || SAT.city, d = DAYOF.sat;
+  const p = S.sat !== 'bridge' && S.ex.raft ? raftSat(SAT.city) : SAT[S.sat] || SAT.city, d = DAYOF.sat;
   Object.assign(d, { t: p.t, img: p.img, sum: p.sum, facts: p.facts, items: p.items });
   LEGS.splice(2, LEGS.length, ...p.legs); MAPSETS.sat[1] = p.set;
   const g = COSTS.find(c => c.n === 'Βενζίνη'); g.v = g.c = p.gas; g.x = `Μερίδιο, εκτίμηση για ~${p.km} km`;
   const i = COSTS.indexOf(BCOST); if (S.sat === 'bridge' && i < 0) COSTS.push(BCOST); if (S.sat !== 'bridge' && i >= 0) COSTS.splice(i, 1);
-  EXTRAS.find(e => e.id === 'para').d = S.pd || 'thu';
+  EXTRAS.forEach(e => { if (e.s === 'para') e.d = S.pd || 'thu'; });
+}
+/* Με rafting το Σάββατο φεύγουμε πιο αργά και αφήνουμε δύο μνημεία */
+function raftSat(p) {
+  const it = p.items.filter(x => !['jvari', 'chron'].includes(x.s)).map(x => ({ ...x })), T = { ananuri: '13:45', sveti: '14:45' };
+  it[0].tm = '10:45'; it[0].x = 'Στις 12:00 μας περιμένει η βάρκα.'; it[0].dur = '~2,5 ώρες, με στάσεις';
+  it.forEach(x => { if (T[x.s]) x.tm = T[x.s]; if (x.s === 'sameba') x.tm = '16:00'; if (x.s === 'locker') x.tm = '16:45'; if (x.s === 'car') x.tm = '17:15'; });
+  return { ...p, items: it, sum: 'Ξυπνάμε κανονικά, κάνουμε rafting στον δρόμο της επιστροφής και έχουμε το απόγευμα στην Τιφλίδα. Το βράδυ λεωφορείο για το αεροδρόμιο.', legs: p.legs.map((l, i) => i ? { ...l, i: it.length - 1 } : { ...l, w: 'Σάββατο 10:45', s: '~2,5 ώρες, με στάση για rafting' }), set: p.set.filter(x => !['jvari', 'chron'].includes(x)) };
 }
 /* Καιρός στο Dashbashi το Σάββατο 10–15, μόλις υπάρξει πρόγνωση */
 function bridgeWx() {
@@ -69,12 +76,12 @@ const RULES = ['Η πρόγνωση για το Dashbashi δεν έχει χιό
 function satCard() {
   const b = S.sat === 'bridge', w = bridgeWx();
   return `<section class="satc"><h2>Πώς κατεβαίνουμε;</h2><div class="seg" role="group" aria-label="Πλάνο Σαββάτου"><i style="transform:translateX(${b ? 100 : 0}%)"></i><button data-sat="city" aria-pressed="${!b}">Χαλαρά</button><button data-sat="bridge" aria-pressed="${b}">Diamond Bridge</button></div>
-  <dl class="satd"><div class="${b ? '' : 'on'}"><dt>Χαλαρά</dt><dd>Φεύγουμε 09:30</dd><dd>~2,5 ώρες οδήγηση</dd></div><div class="${b ? 'on' : ''}"><dt>Diamond Bridge</dt><dd>Φεύγουμε 07:00</dd><dd>~6–6,5 ώρες οδήγηση</dd></div></dl>
+  <dl class="satd"><div class="${b ? '' : 'on'}"><dt>Χαλαρά</dt><dd>Φεύγουμε ${S.ex.raft ? '10:45' : '09:30'}</dd><dd>~2,5 ώρες οδήγηση</dd></div><div class="${b ? 'on' : ''}"><dt>Diamond Bridge</dt><dd>Φεύγουμε 07:00</dd><dd>~6–6,5 ώρες οδήγηση</dd></div></dl>
   <p class="satw ${w ? w.no ? 'no' : 'ok' : ''}">${w ? `<b>${w.no ? 'Καιρός: καλύτερα όχι' : 'Καιρός: δείχνει καλός'}</b> Dashbashi ${deg(w.t)}, ${w.why}.` : '<b>Αποφασίζουμε Παρασκευή βράδυ.</b> Εδώ θα βγει και ο καιρός στο Dashbashi, περίπου από 22 Ιανουαρίου.'}</p>
   <details class="acc"><summary>${IC.check}<b>Πάμε στη γέφυρα μόνο αν ισχύουν και τα τέσσερα</b>${IC.chev}</summary><div><ul class="tips">${RULES.map(r => `<li>${r}</li>`).join('')}</ul></div></details></section>`;
 }
 const PDAYS = { wed: '2027-02-03', thu: '2027-02-04', fri: '2027-02-05' };
-function paraPick() {
+function paraPick(id) {
   const l = Object.keys(PDAYS).map(k => [k, wDay(PDAYS[k])]), ok = l.filter(x => x[1]), best = ok.length === 3 ? [...ok].sort((a, b) => a[1].gust - b[1].gust)[0] : null;
-  return `<h3>Ποια μέρα;</h3><div class="pdays">${l.map(([k, d]) => `<button data-pd="${k}" aria-pressed="${(S.pd || 'thu') === k}"><b>${dname(k)}</b><small>${d ? `ριπές ${Math.round(d.gust)} km/h` : 'χωρίς πρόγνωση ακόμα'}</small></button>`).join('')}</div><p class="fine">${best ? `Λιγότερος αέρας: <b>${dname(best[0])}</b>. ` : ''}Διαλέγουμε μέρα με λίγο αέρα που νιώθουμε και ξεκούραστοι. Πες στον πιλότο από πριν ότι μπορείτε και τις τρεις.</p>`;
+  return `<h3>Ποια μέρα;</h3><div class="pdays">${l.map(([k, d]) => `<button data-pd="${k}" data-pid="${id}" aria-pressed="${(S.pd || 'thu') === k}"><b>${dname(k)}</b><small>${d ? `ριπές ${Math.round(d.gust)} km/h` : 'χωρίς πρόγνωση ακόμα'}</small></button>`).join('')}</div><p class="fine">${best ? `Λιγότερος αέρας: <b>${dname(best[0])}</b>. ` : ''}Διαλέγουμε μέρα με λίγο αέρα που νιώθουμε και ξεκούραστοι. Πες στον πιλότο από πριν ότι μπορείτε και τις τρεις.</p>`;
 }
