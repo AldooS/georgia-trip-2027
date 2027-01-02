@@ -504,6 +504,7 @@ function spotHtml(id, o = {}) {
   return `${gallery(keys, GENERIC[id])}<div class="sb"><h2>${o.title || s.n}</h2>${o.when ? `<p class="when">${o.when}</p>` : ''}${o.x ? `<p class="sb-x">${o.x}</p>` : ''}<p>${s.t}</p>
   ${price !== undefined ? `<p class="price">${money(price, e && e.est)}${e && e.g ? '<small>το άτομο</small>' : ''}</p>` : ''}
   ${e ? `<button class="tog ${on ? 'on' : ''}" data-ex="${e.id}">${on ? IC.check + '<span>Είναι στο πλάνο. Βγάλ’ το</span>' : IC.plus + '<span>Βάλ’ το στο πλάνο</span>'}</button>` : ''}
+  ${s.wa ? `<a class="tog" target="_blank" rel="noopener" href="https://wa.me/${s.phone.slice(1)}?text=${enc(s.wa)}">${IC.talk}<span>Ρώτα στο WhatsApp, έτοιμο μήνυμα</span></a>` : ''}
   ${BOOK.some(b => b.id === id) ? `<button class="tog" data-book="${id}">${IC.book}<span>Δες τις ${BOOK.find(b => b.id === id).o.length} επιλογές για κράτηση</span></button>` : ''}
   ${id === 'gud' && !e ? `<button class="tog" data-gmap>${IC.map}<span>Χάρτης με πίστες και λιφτ</span></button>` : ''}
   ${tips.length ? `<h3>Καλό να ξέρεις</h3><ul class="tips">${tips.map(t => `<li>${t}</li>`).join('')}</ul>` : ''}

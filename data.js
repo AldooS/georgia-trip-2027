@@ -95,6 +95,10 @@ Object.assign(SPOTS, {
     t: 'Διαδρομή 6 km, 30–40 λεπτά. Τετραθέσιο 499 GEL για όλη την παρέα, τριθέσιο 349 GEL. Συνάντηση στο Café Bar PILOT, New Gudauri, Loft 1.',
     tips: ['Ρωτήστε αν οδηγείτε εσείς ή οδηγός.', 'Δίπλωμα μαζί σας και μηδέν αλκοόλ για όποιον οδηγεί.', 'Η ασφάλειά σας πρέπει να το καλύπτει.'],
     phone: '+995551355000', site: 'https://gudauriadventure.com/en/' },
+  sbike: { n: 'Snowbike', r: 'GUD', q: 'Seturebi, Gudauri',
+    t: 'Μηχανή motocross KTM με ερπύστρια πίσω και σκι μπροστά, στο Seturebi, κάτω Γκουνταούρι. Με εκπαίδευση και οδηγό.',
+    tips: ['<b>Δεν ξέρουμε αν λειτουργεί φέτος.</b> Η αγγελία είναι παλιά. Ρωτήστε πριν το υπολογίσετε.', 'Παλιές τιμές: 35 $ τα 30 λεπτά, 70 $ η ώρα. Περιμένετε παραπάνω.', 'Οδηγιέται σαν μηχανή, με συμπλέκτη και ταχύτητες. Αν δεν έχετε ξανακαβαλήσει, αρκούν 30 λεπτά.', 'Ρωτήστε αν θέλει δίπλωμα μηχανής, και την ασφαλιστική αν το καλύπτει.', 'Αν δεν γίνεται, το snowmobile είναι το πιο κοντινό.'],
+    phone: '+995591255999', wa: 'Hi Irakli! We are 4 friends in Gudauri, 2-6 February 2027. Do you still have KTM snowbikes this winter? What is the price for 30 minutes and 1 hour per person, how many bikes do you have, and do we need a motorcycle licence or experience? Are helmet, gear and insurance included? Thank you!' },
   zip: { n: 'Zipline στη Λίμνη της Χελώνας', r: 'TBS', q: 'Turtle Lake Tbilisi zipline',
     t: 'Κατεβαίνει 1.200 μέτρα πάνω από το δάσος, από τη λίμνη ως το πάρκο Vake. Περίπου 1,5 λεπτό.',
     tips: ['Είναι εποχικό και εξαρτάται από τον καιρό. Μην πάτε χωρίς να σας πουν ότι λειτουργεί.', 'Στη λίμνη ανεβαίνει τελεφερίκ από το πάρκο Vake, με την κάρτα του μετρό.', 'Άλλες σελίδες γράφουν 50 και άλλες 100 GEL.'],
@@ -182,7 +186,7 @@ const APPROX = new Set(['zip','bus','locker','car','spa','para','snow','free','h
 
 /* Φωτογραφίες ανά σημείο (img/ μεγάλες, t/ μικρές) */
 const GAL = {
-  raft: ['wRaft'], buggy: ['wBuggy', 'wSnowmo'], zip: ['wTurtle'], shoot: ['wNight'],
+  raft: ['wRaft'], buggy: ['wBuggy', 'wSnowmo'], sbike: ['wSnowmo'], zip: ['wTurtle'], shoot: ['wNight'],
   stay: ['gud_pano', 'wGud10'],
   kut: ['wWizz'], bus: ['wWizz'], old: ['cliff', 'wNight', 'wCable'], peace: ['wKura', 'bridge', 'wHoliday'], locker: ['wNight'],
   car: ['wPas'], sameba: ['sameba', 'wHoliday'], chron: ['chron'], sulfur: ['bath', 'wNight'], jvari: ['jvari'], sveti: ['sveti', 'adjar'],
@@ -193,7 +197,7 @@ const GAL = {
   blackdog: ['wGud10'], snowtime: ['wGud10'], canudos: ['gud_pano'], oldmonkey: ['peaks']
 };
 /* Φωτογραφίες που ΔΕΝ δείχνουν το ίδιο το σημείο */
-const GENERIC = { raft: 'Το ίδιο ποτάμι, καλοκαίρι', buggy: 'Ενδεικτική, όχι από τη Γεωργία', zip: 'Η λίμνη απ’ όπου ξεκινάει, Ιανουάριος', shoot: 'Παλιά Τιφλίδα', stay: 'Γκουνταούρι, όχι το κατάλυμα', locker: 'Παλιά Τιφλίδα', bus: 'Αεροδρόμιο Κουταΐσι', car: 'Χειμώνας στον δρόμο για το βουνό', rent: 'Πίστα στο Γκουνταούρι', spa: 'Γκουνταούρι', snow: 'Ενδεικτική, όχι από τη Γεωργία', free: 'Ενδεικτική, όχι από τη Γεωργία', stg: 'Φαράγγι Dashbashi', fall: 'Καταρράκτης στο Dashbashi', kobicab: 'Λιφτ στο Γκουνταούρι', tubing: 'Ενδεικτική, όχι από τη Γεωργία', skating: 'Γκουνταούρι', snowshoe: 'Μικρός Καύκασος', apres: 'Πίστα στο Γκουνταούρι', blackdog: 'Γκουνταούρι', snowtime: 'Γκουνταούρι', canudos: 'Γκουνταούρι', oldmonkey: 'Γκουνταούρι', bridgeD: 'Το sky bike, με τη γέφυρα πίσω', winebar: 'Κρασί από πιθάρι' };
+const GENERIC = { sbike: 'Ενδεικτική: snowmobile, όχι snowbike', raft: 'Το ίδιο ποτάμι, καλοκαίρι', buggy: 'Ενδεικτική, όχι από τη Γεωργία', zip: 'Η λίμνη απ’ όπου ξεκινάει, Ιανουάριος', shoot: 'Παλιά Τιφλίδα', stay: 'Γκουνταούρι, όχι το κατάλυμα', locker: 'Παλιά Τιφλίδα', bus: 'Αεροδρόμιο Κουταΐσι', car: 'Χειμώνας στον δρόμο για το βουνό', rent: 'Πίστα στο Γκουνταούρι', spa: 'Γκουνταούρι', snow: 'Ενδεικτική, όχι από τη Γεωργία', free: 'Ενδεικτική, όχι από τη Γεωργία', stg: 'Φαράγγι Dashbashi', fall: 'Καταρράκτης στο Dashbashi', kobicab: 'Λιφτ στο Γκουνταούρι', tubing: 'Ενδεικτική, όχι από τη Γεωργία', skating: 'Γκουνταούρι', snowshoe: 'Μικρός Καύκασος', apres: 'Πίστα στο Γκουνταούρι', blackdog: 'Γκουνταούρι', snowtime: 'Γκουνταούρι', canudos: 'Γκουνταούρι', oldmonkey: 'Γκουνταούρι', bridgeD: 'Το sky bike, με τη γέφυρα πίσω', winebar: 'Κρασί από πιθάρι' };
 /* Ιδέες με δική τους φωτογραφία */
 const XPIC = { aero: 'para2', nightski: 'wGud25', skybike: 'skybike', swing: 'fall', canudos: 'gud_pano', oldmonkey: 'peaks', snowtime: 'wGud13', blackdog: 'wGud10', free: 'wTurn', heli: 'wPowder', snowL: 'wSnowmo', snowS: 'wSnowmo', pasanauri: 'wKhin' };
 const CREDITS = {
@@ -270,6 +274,7 @@ const CATS = { extreme: 'Extreme', night: 'Βράδυ και πάρτι', chill:
 const EXTRAS = [
   { id: 'raft', cat: 'extreme', d: 'sat', tm: '12:00', n: 'Χειμερινό rafting', g: 112, s: 'raft', x: 'Πάνω στον δρόμο της επιστροφής. 350–449 GEL η βάρκα, μοιρασμένη σε 4.' },
   { id: 'buggy', cat: 'extreme', d: 'thu', tm: '17:15', n: 'Buggy στο χιόνι', g: 125, s: 'buggy', x: 'Τετραθέσιο 499 GEL, μοιρασμένο σε 4.' },
+  { id: 'sbike', cat: 'extreme', d: 'wed', tm: '17:15', n: 'Snowbike, ρωτάμε πρώτα', g: null, s: 'sbike', x: 'Μπορεί να μη λειτουργεί φέτος. Στείλτε μήνυμα πριν το βάλετε στο πρόγραμμα.' },
   { id: 'aero', cat: 'extreme', d: 'thu', tm: '12:00', n: 'Ακροβατικό paragliding', g: 539, s: 'para', x: 'Ό,τι πιο κοντινό σε ελεύθερη πτώση. Πτήση 499 GEL συν 40 GEL λιφτ.' },
   { id: 'zip', cat: 'extreme', d: 'sat', tm: '17:30', n: 'Zipline 1.200 μέτρων', g: 100, s: 'zip', x: 'Στην Τιφλίδα, μόνο αν λειτουργεί εκείνη τη μέρα.' },
   { id: 'shoot', cat: 'extreme', d: 'sat', tm: '18:30', n: 'Σκοπευτήριο', g: 155, est: true, s: 'shoot', x: 'Από 58 $ με 20 σφαίρες. Καλό για κακό καιρό.' },
